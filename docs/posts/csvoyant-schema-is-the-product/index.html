@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CSVoyant: the schema is the product — Ahmed Elhady</title>
+  <title>CSVoyant: the schema is the product · Ahmed Elhady</title>
   <meta name="description" content="Point CSVoyant at a CSV URL and it infers a schema, creates a ClickHouse table, ingests the rows, and builds a dashboard. The hard part is deciding what the data means.">
   <meta name="author" content="Ahmed Elhady">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="https://aelhadii.github.io/posts/csvoyant-schema-is-the-product/">
-  <meta property="og:title" content="CSVoyant: the schema is the product — Ahmed Elhady">
+  <meta property="og:title" content="CSVoyant: the schema is the product · Ahmed Elhady">
   <meta property="og:description" content="Point CSVoyant at a CSV URL and it infers a schema, creates a ClickHouse table, ingests the rows, and builds a dashboard. The hard part is deciding what the data means.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://aelhadii.github.io/posts/csvoyant-schema-is-the-product/">
@@ -181,7 +181,7 @@
 <li>Table names are derived from internal IDs and validated, never interpolated from user input.</li>
 <li>Dashboard queries are generated server-side against a known table and column set.</li>
 </ul>
-<p>The frontend does not send SQL. It sends a dashboard spec — chart type, metric, dimension, filters — and the API compiles it against the stored schema. That keeps the query surface small enough to audit.</p>
+<p>The frontend does not send SQL. It sends a dashboard spec (chart type, metric, dimension, filters), and the API compiles it against the stored schema. That keeps the query surface small enough to audit.</p>
 <h2 id="observability-is-part-of-the-product">Observability is part of the product</h2>
 <p>A background pipeline has no user watching it. Without traces, &ldquo;it is still processing&rdquo; is indistinguishable from &ldquo;the worker died.&rdquo; CSVoyant exports OpenTelemetry traces, logs, and metrics to Axiom, with the job ID as a span attribute across the API, queue, worker, and ClickHouse insert.</p>
 <p>The three metrics I care about:</p>

@@ -50,7 +50,7 @@ CREATE TABLE processed_events (
 );
 ```
 
-The partial index matters. Without it, the relay's query gets slower as the archive of already-published events grows. With it, Postgres only indexes the backlog — usually a few hundred rows, even after millions of events.
+The partial index matters. Without it, the relay's query gets slower as the archive of already-published events grows. With it, Postgres only indexes the backlog, usually a few hundred rows, even after millions of events.
 
 The write path becomes one transaction:
 
@@ -158,7 +158,7 @@ func (r *Relay) drain(ctx context.Context) error {
 }
 ```
 
-This is **at-least-once**, not exactly-once. If the process crashes after publishing but before committing the update, the batch is published again on restart. That is acceptable because the consumer is idempotent. Claiming otherwise — that a database and a broker can be made exactly-once with a `defer` — is how systems get mysterious duplicate rows in production.
+This is **at-least-once**, not exactly-once. If the process crashes after publishing but before committing the update, the batch is published again on restart. That is acceptable because the consumer is idempotent. Claiming otherwise (that a database and a broker can be made exactly-once with a `defer`) is how systems get mysterious duplicate rows in production.
 
 One subtlety: holding the transaction open while publishing can hold row locks for as long as the broker takes. For a small relay that is fine. At higher throughput, split the work into a claim step (mark `claimed_at` with `SKIP LOCKED`), publish outside the transaction, then mark published. The invariant stays the same; only the lock duration changes.
 
@@ -228,12 +228,12 @@ The dedupe table grows forever unless you prune it. A retention window longer th
 | Failure | Before the outbox | With the outbox |
 | --- | --- | --- |
 | Broker down during write | event lost, request succeeds | event waits in Postgres |
-| Relay crashes mid-batch | — | batch redelivered |
+| Relay crashes mid-batch | n/a | batch redelivered |
 | Duplicate delivery | double-counted total | deduped by event ID |
 | Database commit fails | event may still be published | nothing is published |
-| Relay instances race | — | `SKIP LOCKED` partitions the batch |
+| Relay instances race | n/a | `SKIP LOCKED` partitions the batch |
 
-The cost is latency: the total is eventually consistent, not immediate. For SumFlow that is an explicit design choice. The read endpoint returns the last committed total, and the UI can show a small "catching up" state. If a product truly needs read-your-writes, the aggregate should be computed from the write database — not patched by making the queue synchronous again.
+The cost is latency: the total is eventually consistent, not immediate. For SumFlow that is an explicit design choice. The read endpoint returns the last committed total, and the UI can show a small "catching up" state. If a product truly needs read-your-writes, the aggregate should be computed from the write database, not patched by making the queue synchronous again.
 
 ## Make the backlog visible
 

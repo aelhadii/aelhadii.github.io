@@ -7,7 +7,7 @@ tags: [storage, go, databases]
 category: Storage
 ---
 
-Most application code treats a database as a function: write a row, read a row, trust that it is there. That abstraction is useful right up until it leaks — a compaction stall, a read that touches four files, a delete that makes the disk usage go up.
+Most application code treats a database as a function: write a row, read a row, trust that it is there. That abstraction is useful right up until it leaks: a compaction stall, a read that touches four files, a delete that makes the disk usage go up.
 
 I built two things to make those leaks legible: **SLSSE**, a small Bitcask-style storage engine in Go, and **Visualize It**, a browser lab that plays an LSM-tree's internals one step at a time. This post is the short version of what I learned building them.
 
@@ -92,7 +92,7 @@ An LSM-tree is a pipeline. Each step exists to turn random writes into sequentia
 4. **Read.** Check the memtable, then each SSTable from newest to oldest, using the sparse index and bloom filter.
 5. **Compaction.** Merge SSTables, drop overwritten values and tombstones, and reclaim space.
 
-Deletes are writes too. A tombstone is a value that says "this key is gone." The space is only reclaimed when compaction rewrites the older value out of existence. This is why deleting data can temporarily increase disk usage — a fact that surprises almost everyone the first time they see it.
+Deletes are writes too. A tombstone is a value that says "this key is gone." The space is only reclaimed when compaction rewrites the older value out of existence. This is why deleting data can temporarily increase disk usage, a fact that surprises almost everyone the first time they see it.
 
 ## Amplification is the budget
 

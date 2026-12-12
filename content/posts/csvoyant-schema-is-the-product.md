@@ -132,7 +132,7 @@ The first version of any multi-tenant system is one shared table with a `tenant_
 - Table names are derived from internal IDs and validated, never interpolated from user input.
 - Dashboard queries are generated server-side against a known table and column set.
 
-The frontend does not send SQL. It sends a dashboard spec — chart type, metric, dimension, filters — and the API compiles it against the stored schema. That keeps the query surface small enough to audit.
+The frontend does not send SQL. It sends a dashboard spec (chart type, metric, dimension, filters), and the API compiles it against the stored schema. That keeps the query surface small enough to audit.
 
 ## Observability is part of the product
 

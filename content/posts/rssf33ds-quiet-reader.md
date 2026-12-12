@@ -1,7 +1,7 @@
 ---
 title: "A quieter way to read engineering blogs"
 slug: rssf33ds-quiet-reader
-description: rssf33ds is a terminal reader for 36 backend and systems blogs. The interesting part was not the TUI — it was deciding what to leave out.
+description: rssf33ds is a terminal reader for 36 backend and systems blogs. The interesting part was not the TUI; it was deciding what to leave out.
 date: 2026-10-18
 tags: [go, tui, tooling]
 category: Tooling
@@ -143,7 +143,7 @@ The extraction step is similarly conservative: strip scripts, navigation, share 
 
 ## Search as you type
 
-Full-text search runs over a local index of titles, blog names, authors, and article bodies. Queries are cheap because the corpus is small — a few thousand articles, not the web. Results update on each keystroke, and the selected result opens in the reader without leaving the keyboard.
+Full-text search runs over a local index of titles, blog names, authors, and article bodies. Queries are cheap because the corpus is small, a few thousand articles, not the web. Results update on each keystroke, and the selected result opens in the reader without leaving the keyboard.
 
 The search UI shows a count and the active scope:
 

@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>What a storage engine knows that your application doesn&#39;t — Ahmed Elhady</title>
+  <title>What a storage engine knows that your application doesn&#39;t · Ahmed Elhady</title>
   <meta name="description" content="An append-only log, a sparse index, and a bloom filter are three small ideas that explain why databases behave the way they do. I built a lab to make them visible.">
   <meta name="author" content="Ahmed Elhady">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="https://aelhadii.github.io/posts/what-a-storage-engine-knows/">
-  <meta property="og:title" content="What a storage engine knows that your application doesn&#39;t — Ahmed Elhady">
+  <meta property="og:title" content="What a storage engine knows that your application doesn&#39;t · Ahmed Elhady">
   <meta property="og:description" content="An append-only log, a sparse index, and a bloom filter are three small ideas that explain why databases behave the way they do. I built a lab to make them visible.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://aelhadii.github.io/posts/what-a-storage-engine-knows/">
@@ -47,7 +47,7 @@
   </header>
 
   <div class="prose">
-    <p>Most application code treats a database as a function: write a row, read a row, trust that it is there. That abstraction is useful right up until it leaks — a compaction stall, a read that touches four files, a delete that makes the disk usage go up.</p>
+    <p>Most application code treats a database as a function: write a row, read a row, trust that it is there. That abstraction is useful right up until it leaks: a compaction stall, a read that touches four files, a delete that makes the disk usage go up.</p>
 <p>I built two things to make those leaks legible: <strong>SLSSE</strong>, a small Bitcask-style storage engine in Go, and <strong>Visualize It</strong>, a browser lab that plays an LSM-tree&rsquo;s internals one step at a time. This post is the short version of what I learned building them.</p>
 <h2 id="the-log-is-the-source-of-truth">The log is the source of truth</h2>
 <p>A log-structured engine starts with one rule: never modify a file in place. Every write is appended. A record is just a key, a value, and enough framing to read it back.</p>
@@ -140,7 +140,7 @@
 <li><strong>Read.</strong> Check the memtable, then each SSTable from newest to oldest, using the sparse index and bloom filter.</li>
 <li><strong>Compaction.</strong> Merge SSTables, drop overwritten values and tombstones, and reclaim space.</li>
 </ol>
-<p>Deletes are writes too. A tombstone is a value that says &ldquo;this key is gone.&rdquo; The space is only reclaimed when compaction rewrites the older value out of existence. This is why deleting data can temporarily increase disk usage — a fact that surprises almost everyone the first time they see it.</p>
+<p>Deletes are writes too. A tombstone is a value that says &ldquo;this key is gone.&rdquo; The space is only reclaimed when compaction rewrites the older value out of existence. This is why deleting data can temporarily increase disk usage, a fact that surprises almost everyone the first time they see it.</p>
 <h2 id="amplification-is-the-budget">Amplification is the budget</h2>
 <p>Every storage engine spends three currencies:</p>
 <table>

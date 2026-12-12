@@ -1,7 +1,7 @@
 ---
 title: "The agent ladder: loop, chain, network, graph"
 slug: agent-ladder
-description: Most multi-agent systems are overbuilt. A staged escalation model — add exactly one structural idea at a time, only after a measured failure — keeps agent workflows cheap and debuggable.
+description: Most multi-agent systems are overbuilt. A staged escalation model (add exactly one structural idea at a time, only after a measured failure) keeps agent workflows cheap and debuggable.
 date: 2026-10-30
 tags: [agents, tooling, systems]
 category: Agents
@@ -59,7 +59,7 @@ Three details make this operable:
 
 - **The critique is structured.** A rubric produces dimensions, not a paragraph of praise.
 - **The stop condition is data.** `score >= 4` can be checked by the runner; "looks good" cannot.
-- **The budget is explicit.** Twelve calls, twenty minutes. When the budget runs out, the workflow returns the best draft and a visible reason — it does not silently keep going.
+- **The budget is explicit.** Twelve calls, twenty minutes. When the budget runs out, the workflow returns the best draft and a visible reason; it does not silently keep going.
 
 ## A chain is a contract between steps
 
@@ -113,7 +113,7 @@ The ladder only works if the rungs are honest. My rules of thumb:
 
 **Stay at loop** if one agent with tools can do the task and the failure is quality, not coordination.
 
-**Climb to chain** when phases genuinely differ — research, then draft, then verify. A chain gives you a place to put a deterministic check between phases.
+**Climb to chain** when phases genuinely differ: research, then draft, then verify. A chain gives you a place to put a deterministic check between phases.
 
 **Climb to network** only when the path is unknown and agents must negotiate. Handoffs are powerful and expensive; log every one with a reason.
 
@@ -134,6 +134,6 @@ The distinction matters. A model that writes a weak critique will not be fixed b
 
 ## The skill, in practice
 
-Staged Agents ships as a Claude Code skill and plugin. It includes the stage definitions, the YAML contract, a runner-oriented checklist, and the escalation rules above. The point is not to make every task a graph. It is to make the structural decision explicit — and to make the cheap option the default.
+Staged Agents ships as a Claude Code skill and plugin. It includes the stage definitions, the YAML contract, a runner-oriented checklist, and the escalation rules above. The point is not to make every task a graph. It is to make the structural decision explicit, and to make the cheap option the default.
 
 If you are building agents, the most valuable question is not "how many agents should this have?" It is "what is the smallest structure that makes this failure impossible to ignore?"

@@ -6,10 +6,10 @@ Live: **https://aelhadii.github.io**
 
 A minimal white site with four sections:
 
-- **Home** — role, short introduction, links, recent posts.
-- **About** — background, focus, tools, and contact links.
-- **Posts** — all writing, newest first.
-- **Categories** — posts grouped by topic.
+- **Home**: role, short introduction, links, recent posts.
+- **About**: background, focus, tools, and contact links.
+- **Posts**: all writing, newest first.
+- **Categories**: posts grouped by topic.
 - **Six essays** on distributed systems, storage, agents, tooling, data, and design.
 
 No JavaScript, no dark mode, no analytics, no external requests.

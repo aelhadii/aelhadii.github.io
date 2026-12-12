@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The agent ladder: loop, chain, network, graph — Ahmed Elhady</title>
-  <meta name="description" content="Most multi-agent systems are overbuilt. A staged escalation model — add exactly one structural idea at a time, only after a measured failure — keeps agent workflows cheap and debuggable.">
+  <title>The agent ladder: loop, chain, network, graph · Ahmed Elhady</title>
+  <meta name="description" content="Most multi-agent systems are overbuilt. A staged escalation model (add exactly one structural idea at a time, only after a measured failure) keeps agent workflows cheap and debuggable.">
   <meta name="author" content="Ahmed Elhady">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="https://aelhadii.github.io/posts/agent-ladder/">
-  <meta property="og:title" content="The agent ladder: loop, chain, network, graph — Ahmed Elhady">
-  <meta property="og:description" content="Most multi-agent systems are overbuilt. A staged escalation model — add exactly one structural idea at a time, only after a measured failure — keeps agent workflows cheap and debuggable.">
+  <meta property="og:title" content="The agent ladder: loop, chain, network, graph · Ahmed Elhady">
+  <meta property="og:description" content="Most multi-agent systems are overbuilt. A staged escalation model (add exactly one structural idea at a time, only after a measured failure) keeps agent workflows cheap and debuggable.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://aelhadii.github.io/posts/agent-ladder/">
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
@@ -43,7 +43,7 @@
       <span>5 min read</span>
     </p>
     <h1>The agent ladder: loop, chain, network, graph</h1>
-    <p class="lede">Most multi-agent systems are overbuilt. A staged escalation model — add exactly one structural idea at a time, only after a measured failure — keeps agent workflows cheap and debuggable.</p>
+    <p class="lede">Most multi-agent systems are overbuilt. A staged escalation model (add exactly one structural idea at a time, only after a measured failure) keeps agent workflows cheap and debuggable.</p>
   </header>
 
   <div class="prose">
@@ -115,7 +115,7 @@
 <ul>
 <li><strong>The critique is structured.</strong> A rubric produces dimensions, not a paragraph of praise.</li>
 <li><strong>The stop condition is data.</strong> <code>score &gt;= 4</code> can be checked by the runner; &ldquo;looks good&rdquo; cannot.</li>
-<li><strong>The budget is explicit.</strong> Twelve calls, twenty minutes. When the budget runs out, the workflow returns the best draft and a visible reason — it does not silently keep going.</li>
+<li><strong>The budget is explicit.</strong> Twelve calls, twenty minutes. When the budget runs out, the workflow returns the best draft and a visible reason; it does not silently keep going.</li>
 </ul>
 <h2 id="a-chain-is-a-contract-between-steps">A chain is a contract between steps</h2>
 <p>The moment you add a second step, you need a schema for what passes between them. Otherwise every prompt becomes a place where an invisible format assumption can break.</p>
@@ -162,7 +162,7 @@
 <h2 id="when-to-climb-and-when-to-stop">When to climb, and when to stop</h2>
 <p>The ladder only works if the rungs are honest. My rules of thumb:</p>
 <p><strong>Stay at loop</strong> if one agent with tools can do the task and the failure is quality, not coordination.</p>
-<p><strong>Climb to chain</strong> when phases genuinely differ — research, then draft, then verify. A chain gives you a place to put a deterministic check between phases.</p>
+<p><strong>Climb to chain</strong> when phases genuinely differ: research, then draft, then verify. A chain gives you a place to put a deterministic check between phases.</p>
 <p><strong>Climb to network</strong> only when the path is unknown and agents must negotiate. Handoffs are powerful and expensive; log every one with a reason.</p>
 <p><strong>Climb to graph</strong> when the workflow needs durable state, branches, fan-out, or human approval gates. At that point you are building a workflow engine, and you should treat it like one.</p>
 <p>My favorite outcome of the ladder is a workflow that never climbs. A loop with a hard budget and a good rubric beats a graph with a vague goal almost every time.</p>
@@ -176,7 +176,7 @@
 </ul>
 <p>The distinction matters. A model that writes a weak critique will not be fixed by adding a third agent. A process that forgets to verify citations will not be fixed by a bigger budget.</p>
 <h2 id="the-skill-in-practice">The skill, in practice</h2>
-<p>Staged Agents ships as a Claude Code skill and plugin. It includes the stage definitions, the YAML contract, a runner-oriented checklist, and the escalation rules above. The point is not to make every task a graph. It is to make the structural decision explicit — and to make the cheap option the default.</p>
+<p>Staged Agents ships as a Claude Code skill and plugin. It includes the stage definitions, the YAML contract, a runner-oriented checklist, and the escalation rules above. The point is not to make every task a graph. It is to make the structural decision explicit, and to make the cheap option the default.</p>
 <p>If you are building agents, the most valuable question is not &ldquo;how many agents should this have?&rdquo; It is &ldquo;what is the smallest structure that makes this failure impossible to ignore?&rdquo;</p>
   </div>
 

@@ -224,7 +224,7 @@ def main() -> None:
         **meta(
             root="",
             page="home",
-            title=f"{site['name']} — {site['role']}",
+            title=f"{site['name']} · {site['role']}",
             description=site["description"],
             path="",
             recent=posts[:3],
@@ -236,7 +236,7 @@ def main() -> None:
         **meta(
             root="../",
             page="about",
-            title=f"About — {site['name']}",
+            title=f"About · {site['name']}",
             description=f"{site['name']} is a {site['role']} at {site['company']}, based in {site['location']}.",
             path="about/",
         ),
@@ -247,7 +247,7 @@ def main() -> None:
         **meta(
             root="../",
             page="posts",
-            title=f"Posts — {site['name']}",
+            title=f"Posts · {site['name']}",
             description="Essays on systems, security, and the tools that make software easier to reason about.",
             path="posts/",
         ),
@@ -258,7 +258,7 @@ def main() -> None:
         **meta(
             root="../",
             page="categories",
-            title=f"Categories — {site['name']}",
+            title=f"Categories · {site['name']}",
             description="Browse posts by category.",
             path="categories/",
         ),
@@ -271,7 +271,7 @@ def main() -> None:
             **meta(
                 root="../../",
                 page="post",
-                title=f"{post['title']} — {site['name']}",
+                title=f"{post['title']} · {site['name']}",
                 description=post["description"],
                 path=post["url"],
                 post=post,

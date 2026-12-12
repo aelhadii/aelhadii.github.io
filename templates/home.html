@@ -4,7 +4,7 @@
 {% block content %}
 <section class="home-intro">
   <h1>{{ site.name }}</h1>
-  <p class="lede">{{ site.role }} at {{ site.company }}. I write about systems, security, and the tools that make software easier to reason about. Based in {{ site.location }}.</p>
+  <p class="lede">{{ site.role }} at {{ site.company }}. I write about systems, security, and the tools that make software easier to reason about. I work mostly in Go, Python, and TypeScript, and I’ve been using Rust recently. Based in {{ site.location }}.</p>
   <p class="home-links">
     {% for social in site.socials %}
     <a href="{{ social.url }}">{{ social.label }} <span class="handle">@{{ social.handle }}</span></a>

@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The outbox pattern, end to end — Ahmed Elhady</title>
+  <title>The outbox pattern, end to end · Ahmed Elhady</title>
   <meta name="description" content="A dual write will eventually lose an event. Here is the small table, the relay loop, and the dedupe key that make a database-to-Kafka pipeline survive its own failures.">
   <meta name="author" content="Ahmed Elhady">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="https://aelhadii.github.io/posts/outbox-pattern-end-to-end/">
-  <meta property="og:title" content="The outbox pattern, end to end — Ahmed Elhady">
+  <meta property="og:title" content="The outbox pattern, end to end · Ahmed Elhady">
   <meta property="og:description" content="A dual write will eventually lose an event. Here is the small table, the relay loop, and the dedupe key that make a database-to-Kafka pipeline survive its own failures.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://aelhadii.github.io/posts/outbox-pattern-end-to-end/">
@@ -83,7 +83,7 @@
 <span class="p">);</span>
 </code></pre></figure>
 
-<p>The partial index matters. Without it, the relay&rsquo;s query gets slower as the archive of already-published events grows. With it, Postgres only indexes the backlog — usually a few hundred rows, even after millions of events.</p>
+<p>The partial index matters. Without it, the relay&rsquo;s query gets slower as the archive of already-published events grows. With it, Postgres only indexes the backlog, usually a few hundred rows, even after millions of events.</p>
 <p>The write path becomes one transaction:</p>
 <figure class="code"><div class="code-head"><span class="code-file">internal/adder/service.go</span><span class="code-lang">go</span></div><pre class="codehilite"><code><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">Add</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="w"> </span><span class="kt">int64</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">int64</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">	</span><span class="nx">tx</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">db</span><span class="p">.</span><span class="nx">BeginTx</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="p">)</span>
@@ -184,7 +184,7 @@
 <span class="p">}</span>
 </code></pre></figure>
 
-<p>This is <strong>at-least-once</strong>, not exactly-once. If the process crashes after publishing but before committing the update, the batch is published again on restart. That is acceptable because the consumer is idempotent. Claiming otherwise — that a database and a broker can be made exactly-once with a <code>defer</code> — is how systems get mysterious duplicate rows in production.</p>
+<p>This is <strong>at-least-once</strong>, not exactly-once. If the process crashes after publishing but before committing the update, the batch is published again on restart. That is acceptable because the consumer is idempotent. Claiming otherwise (that a database and a broker can be made exactly-once with a <code>defer</code>) is how systems get mysterious duplicate rows in production.</p>
 <p>One subtlety: holding the transaction open while publishing can hold row locks for as long as the broker takes. For a small relay that is fine. At higher throughput, split the work into a claim step (mark <code>claimed_at</code> with <code>SKIP LOCKED</code>), publish outside the transaction, then mark published. The invariant stays the same; only the lock duration changes.</p>
 <h2 id="idempotency-is-a-primary-key">Idempotency is a primary key</h2>
 <p>The totalizer never trusts that an event arrives once. It records the event ID and updates the running total in the same transaction. If the insert conflicts, the event was already applied, so it acknowledges and moves on.</p>
@@ -258,7 +258,7 @@
 </tr>
 <tr>
 <td>Relay crashes mid-batch</td>
-<td>—</td>
+<td>n/a</td>
 <td>batch redelivered</td>
 </tr>
 <tr>
@@ -273,12 +273,12 @@
 </tr>
 <tr>
 <td>Relay instances race</td>
-<td>—</td>
+<td>n/a</td>
 <td><code>SKIP LOCKED</code> partitions the batch</td>
 </tr>
 </tbody>
 </table>
-<p>The cost is latency: the total is eventually consistent, not immediate. For SumFlow that is an explicit design choice. The read endpoint returns the last committed total, and the UI can show a small &ldquo;catching up&rdquo; state. If a product truly needs read-your-writes, the aggregate should be computed from the write database — not patched by making the queue synchronous again.</p>
+<p>The cost is latency: the total is eventually consistent, not immediate. For SumFlow that is an explicit design choice. The read endpoint returns the last committed total, and the UI can show a small &ldquo;catching up&rdquo; state. If a product truly needs read-your-writes, the aggregate should be computed from the write database, not patched by making the queue synchronous again.</p>
 <h2 id="make-the-backlog-visible">Make the backlog visible</h2>
 <p>An outbox is a queue, so it needs queue metrics. The most useful one is age, not depth:</p>
 <figure class="code"><div class="code-head"><span class="code-file">queries/outbox_lag.sql</span><span class="code-lang">sql</span></div><pre class="codehilite"><code><span class="k">SELECT</span>
