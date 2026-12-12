@@ -1,6 +1,5 @@
+.DS_Store
 .venv/
 .qa/
 reference/
 __pycache__/
-*.pyc
-.DS_Store

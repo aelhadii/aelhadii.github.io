@@ -1,4 +1,0 @@
-markdown==3.9
-Pygments==2.21.0
-PyYAML==6.0.3
-Jinja2==3.1.6
