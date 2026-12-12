@@ -1,0 +1,16 @@
+{% macro post_list(items, root) %}
+<ul class="post-list">
+  {% for post in items %}
+  <li class="post-item">
+    <a href="{{ root }}{{ post.url }}">
+      <span class="post-meta">
+        <time datetime="{{ post.date_iso }}">{{ post.date_display }}</time>
+        <span>{{ post.category }}</span>
+      </span>
+      <span class="post-title">{{ post.title }}</span>
+      <span class="post-desc">{{ post.description }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}

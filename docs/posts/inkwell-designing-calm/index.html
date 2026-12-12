@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inkwell: designing a calm notes app — Ahmed Elhady</title>
+  <meta name="description" content="One ember accent, five paper tints, and an OpenMono wordmark. Notes on building a quiet iPhone notes app in TSX, and why restraint is a feature.">
+  <meta name="author" content="Ahmed Elhady">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://aelhadii.github.io/posts/inkwell-designing-calm/">
+  <meta property="og:title" content="Inkwell: designing a calm notes app — Ahmed Elhady">
+  <meta property="og:description" content="One ember accent, five paper tints, and an OpenMono wordmark. Notes on building a quiet iPhone notes app in TSX, and why restraint is a feature.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://aelhadii.github.io/posts/inkwell-designing-calm/">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../assets/fonts/openmono-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="page-post">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="site-name" href="../../">Ahmed Elhady</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../../about/">About</a>
+        <a href="../../posts/" class="is-active" aria-current="page">Posts</a>
+        <a href="../../categories/">Categories</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-header">
+    <p class="article-meta">
+      <span>Ahmed Elhady</span>
+      <span aria-hidden="true">·</span>
+      <a href="../../categories/#design">Design</a>
+      <span aria-hidden="true">·</span>
+      <time datetime="2026-12-10">Dec 10, 2026</time>
+      <span aria-hidden="true">·</span>
+      <span>5 min read</span>
+    </p>
+    <h1>Inkwell: designing a calm notes app</h1>
+    <p class="lede">One ember accent, five paper tints, and an OpenMono wordmark. Notes on building a quiet iPhone notes app in TSX, and why restraint is a feature.</p>
+  </header>
+
+  <div class="prose">
+    <p>Most notes apps are afraid of empty space. They fill the screen with toolbars, badges, and suggestions until writing feels like filling out a form. Inkwell started with the opposite constraint: the note should be the loudest thing on the screen.</p>
+<p>It is a small, offline notes app for iPhone, written in TSX and rendered with native UIKit through <a href="https://nsh.dev" rel="noopener noreferrer">nsh</a>. Two-column grid, pinned notes first, search across titles and bodies, autosave as you type. Five note colours, light and dark themes, haptics, VoiceOver labels. Everything stays on the device.</p>
+<p>The interesting work was not the feature list. It was deciding what not to add.</p>
+<h2 id="paper-ink-and-one-ember">Paper, ink, and one ember</h2>
+<p>The palette came before the code. I wanted the feeling of warm paper without the cliché of a faux-leather notebook. That means no pure white, no pure black, and exactly one saturated colour.</p>
+<figure class="code"><div class="code-head"><span class="code-file">theme.json</span><span class="code-lang">json</span></div><pre class="codehilite"><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"cssVars"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"light"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"background"</span><span class="p">:</span><span class="w"> </span><span class="s2">"40 33% 97%"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"foreground"</span><span class="p">:</span><span class="w"> </span><span class="s2">"30 12% 12%"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"card"</span><span class="p">:</span><span class="w"> </span><span class="s2">"40 40% 99%"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"primary"</span><span class="p">:</span><span class="w"> </span><span class="s2">"16 52% 49%"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"secondary"</span><span class="p">:</span><span class="w"> </span><span class="s2">"38 20% 91%"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"muted"</span><span class="p">:</span><span class="w"> </span><span class="s2">"38 12% 55%"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"dark"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"background"</span><span class="p">:</span><span class="w"> </span><span class="s2">"36 8% 8%"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"foreground"</span><span class="p">:</span><span class="w"> </span><span class="s2">"38 30% 93%"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"card"</span><span class="p">:</span><span class="w"> </span><span class="s2">"36 8% 12%"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"primary"</span><span class="p">:</span><span class="w"> </span><span class="s2">"16 60% 60%"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"secondary"</span><span class="p">:</span><span class="w"> </span><span class="s2">"36 6% 18%"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"muted"</span><span class="p">:</span><span class="w"> </span><span class="s2">"36 8% 54%"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></figure>
+
+<p>The ember is the only accent. It marks the active state, the caret, the pinned indicator, and the wordmark. Everything else is paper, ink, or a tint of one of the five note colours. When a colour is scarce, it means something.</p>
+<p>The note tints are deliberately desaturated: sand, sage, clay, sky, and rose. They are background washes, not highlights. A note should still be readable in a dark room at low brightness.</p>
+<h2 id="the-shared-contract-is-a-type">The shared contract is a type</h2>
+<p>The app is small enough that the data model fits in one file, which is a feature. <code>Note</code> is the contract between the store, the model, and every screen.</p>
+<figure class="code"><div class="code-head"><span class="code-file">src/types.ts</span><span class="code-lang">typescript</span></div><pre class="codehilite"><code><span class="k">export</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">NoteColor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"paper"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"sand"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"sage"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"clay"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"sky"</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">NoteFilter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"all"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"pinned"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="nx">NoteColor</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">Note</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="kt">NoteColor</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">pinned</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">createdAt</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">updatedAt</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></figure>
+
+<p>The filtering logic is pure and testable, separate from the UI:</p>
+<figure class="code"><div class="code-head"><span class="code-file">src/model.ts</span><span class="code-lang">typescript</span></div><pre class="codehilite"><code><span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">visibleNotes</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">notes</span><span class="o">:</span><span class="w"> </span><span class="kt">Note</span><span class="p">[],</span>
+<span class="w">  </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">filter</span><span class="o">:</span><span class="w"> </span><span class="kt">NoteFilter</span>
+<span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Note</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">normalized</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">query</span><span class="p">.</span><span class="nx">trim</span><span class="p">().</span><span class="nx">toLocaleLowerCase</span><span class="p">();</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">notes</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">note</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">filter</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"all"</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">filter</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"pinned"</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">note</span><span class="p">.</span><span class="nx">pinned</span><span class="p">;</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="nx">note</span><span class="p">.</span><span class="nx">color</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">filter</span><span class="p">;</span>
+<span class="w">    </span><span class="p">})</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">note</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">normalized</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">haystack</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">note</span><span class="p">.</span><span class="nx">title</span><span class="si">}</span><span class="sb">\n</span><span class="si">${</span><span class="nx">note</span><span class="p">.</span><span class="nx">body</span><span class="si">}</span><span class="sb">`</span><span class="p">.</span><span class="nx">toLocaleLowerCase</span><span class="p">();</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="nx">haystack</span><span class="p">.</span><span class="nx">includes</span><span class="p">(</span><span class="nx">normalized</span><span class="p">);</span>
+<span class="w">    </span><span class="p">})</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">sort</span><span class="p">(</span>
+<span class="w">      </span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">        </span><span class="nb">Number</span><span class="p">(</span><span class="nx">b</span><span class="p">.</span><span class="nx">pinned</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">a</span><span class="p">.</span><span class="nx">pinned</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">updatedAt</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">updatedAt</span>
+<span class="w">    </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></figure>
+
+<p>Pinned first, then most recently edited. No &ldquo;smart&rdquo; ordering, no algorithmic section. The order is predictable, which is what a notes app needs more than cleverness.</p>
+<h2 id="native-rendering-without-the-ceremony">Native rendering, without the ceremony</h2>
+<p>Inkwell is written in TSX but rendered with UIKit. nsh compiles the component tree to native views, so the app gets native scrolling, text input, and accessibility without a JavaScript runtime in the shipped binary.</p>
+<p>A note card is a small component:</p>
+<figure class="code"><div class="code-head"><span class="code-file">src/ui/NoteCard.tsx</span><span class="code-lang">tsx</span></div><pre class="codehilite"><code><span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">NoteCard</span><span class="p">({</span><span class="w"> </span><span class="nx">note</span><span class="p">,</span><span class="w"> </span><span class="nx">onOpen</span><span class="p">,</span><span class="w"> </span><span class="nx">onLongPress</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="nx">NoteCardProps</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Pressable</span>
+<span class="w">      </span><span class="na">onPress</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">onOpen</span><span class="p">(</span><span class="nx">note</span><span class="p">.</span><span class="nx">id</span><span class="p">)}</span>
+<span class="w">      </span><span class="na">onLongPress</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">onLongPress</span><span class="p">(</span><span class="nx">note</span><span class="p">)}</span>
+<span class="w">      </span><span class="na">accessibilityLabel</span><span class="o">=</span><span class="p">{</span><span class="sb">`</span><span class="si">${</span><span class="nx">note</span><span class="p">.</span><span class="nx">title</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"Untitled note"</span><span class="si">}</span><span class="sb">, </span><span class="si">${</span>
+<span class="w">        </span><span class="nx">note</span><span class="p">.</span><span class="nx">color</span>
+<span class="w">      </span><span class="si">}${</span><span class="nx">note</span><span class="p">.</span><span class="nx">pinned</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">", pinned"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="si">}</span><span class="sb">`</span><span class="p">}</span>
+<span class="w">      </span><span class="na">className</span><span class="o">=</span><span class="p">{</span><span class="sb">`note-card note-</span><span class="si">${</span><span class="nx">note</span><span class="p">.</span><span class="nx">color</span><span class="si">}</span><span class="sb">`</span><span class="p">}</span>
+<span class="w">    </span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Text</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"note-card-title"</span><span class="w"> </span><span class="na">numberOfLines</span><span class="o">=</span><span class="p">{</span><span class="mf">2</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">note</span><span class="p">.</span><span class="nx">title</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"Untitled"</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Text</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Text</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"note-card-body"</span><span class="w"> </span><span class="na">numberOfLines</span><span class="o">=</span><span class="p">{</span><span class="mf">3</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">note</span><span class="p">.</span><span class="nx">body</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Text</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">View</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"note-card-meta"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Text</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"note-card-date"</span><span class="p">&gt;{</span><span class="nx">relativeDate</span><span class="p">(</span><span class="nx">note</span><span class="p">.</span><span class="nx">updatedAt</span><span class="p">)}&lt;/</span><span class="nt">Text</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">note</span><span class="p">.</span><span class="nx">pinned</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">PinGlyph</span><span class="w"> </span><span class="p">/&gt;</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">View</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Pressable</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></figure>
+
+<p>The important part is what is absent: no toolbar, no overflow menu, no floating action button. Creating a note is a single tap on the compose control. Everything else lives behind a long press, where it is discoverable but not in the way.</p>
+<h2 id="autosave-should-be-invisible">Autosave should be invisible</h2>
+<p>The editor saves as you type, debounced. There is no Save button and no &ldquo;unsaved changes&rdquo; dialog. The only visible state is a subtle &ldquo;Saved&rdquo; that appears after the write completes and fades away.</p>
+<p>That sounds simple, and it is, but it requires respecting a few edges:</p>
+<ul>
+<li><strong>App backgrounding.</strong> Flush the pending write when the app leaves the foreground.</li>
+<li><strong>Fast navigation.</strong> Closing the editor should not race the debounce and lose the last sentence.</li>
+<li><strong>Corrupt reads.</strong> A malformed JSON file should not take down the list; fall back to an empty store and keep the bad file.</li>
+<li><strong>Search while typing.</strong> Filtering should not fight the editor for the same state.</li>
+</ul>
+<p>The store is a small reactive object with a debounced persistence layer. The UI reads from it; the editor writes to it; the disk is an implementation detail.</p>
+<h2 id="dark-mode-is-not-an-inversion">Dark mode is not an inversion</h2>
+<p>The dark theme is not the light theme with the values flipped. The paper becomes a warm charcoal, the ink becomes a warm off-white, and the ember gets slightly brighter to hold its contrast. The note tints drop in saturation so they remain backgrounds rather than glowing panels.</p>
+<p>I checked the app in a dark room, at low brightness, and with Increase Contrast enabled. The final palette is less dramatic than my first attempt, and much easier to read. Good dark mode is boring in the best way.</p>
+<h2 id="restraint-is-a-feature">Restraint is a feature</h2>
+<p>Inkwell is not trying to replace a productivity suite. It is trying to be a good place to put a thought. That goal justifies every omission:</p>
+<ul>
+<li>No folders; search and pin are enough for a personal notebook.</li>
+<li>No sync; offline is the default, not a degraded state.</li>
+<li>No collaboration; the note is yours.</li>
+<li>No AI suggestions; the blank page should stay blank until you fill it.</li>
+</ul>
+<p>The wordmark is set in OpenMono, the same monospace used for code on this site. It is a small nod to the idea that a notes app is a tool, not a toy. The rest of the interface is system type, because the fastest way to make an app feel native is to use the platform&rsquo;s own text.</p>
+<p>Inkwell is open source at <a href="https://github.com/aelhadii/inkwell" rel="noopener noreferrer">github.com/aelhadii/inkwell</a>. The design notes and tokens live in <code>DESIGN.md</code> and <code>theme.json</code>, so the system is inspectable rather than locked in a mockup.</p>
+  </div>
+
+  <footer class="article-footer">
+    <span>Filed under <a href="../../categories/#design">Design</a></span>
+    <a href="../../posts/">← All posts</a>
+  </footer>
+</article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>© 2026 Ahmed Elhady</span>
+      <span>Product Security Engineer · Buguard · Egypt</span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <meta name="author" content="{{ site.name }}">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="{{ canonical }}">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:type" content="{% if page == 'post' %}article{% else %}website{% endif %}">
+  <meta property="og:url" content="{{ canonical }}">
+  <link rel="icon" href="{{ root }}assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="{{ root }}assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ root }}assets/fonts/openmono-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ root }}assets/style.css">
+</head>
+<body class="page-{{ page }}">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="site-name" href="{{ root }}">{{ site.name }}</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="{{ root }}about/"{% if page == 'about' %} class="is-active" aria-current="page"{% endif %}>About</a>
+        <a href="{{ root }}posts/"{% if page == 'posts' or page == 'post' %} class="is-active" aria-current="page"{% endif %}>Posts</a>
+        <a href="{{ root }}categories/"{% if page == 'categories' %} class="is-active" aria-current="page"{% endif %}>Categories</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>© {{ year }} {{ site.name }}</span>
+      <span>{{ site.role }} · {{ site.company }} · {{ site.location }}</span>
+    </div>
+  </footer>
+</body>
+</html>

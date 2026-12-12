@@ -1,28 +1,76 @@
 # aelhadii.github.io
 
-A minimal single-page personal site for **Ahmed Elhady**, backend engineer at Buguard.
+The personal site of **Ahmed Elhady**, Product Security Engineer at Buguard.
 
 Live: **https://aelhadii.github.io**
 
-No build step, no JavaScript, no analytics, no posts. Just `index.html`, one stylesheet, and two self-hosted typefaces.
+A minimal white site with four sections:
 
-## Files
+- **Home** — role, short introduction, links, recent posts.
+- **About** — background, focus, tools, and contact links.
+- **Posts** — all writing, newest first.
+- **Categories** — posts grouped by topic.
+- **Six essays** on distributed systems, storage, agents, tooling, data, and design.
+
+No JavaScript, no dark mode, no analytics, no external requests.
+
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Content | Markdown + YAML frontmatter |
+| Build | Python, Python-Markdown, Pygments, Jinja2, PyYAML |
+| Front end | Static HTML and CSS |
+| Type | Inter & OpenMono, self-hosted WOFF2 (SIL OFL 1.1) |
+| Host | GitHub Pages, serving `docs/` from `main` |
+
+## Structure
 
 ```text
-index.html            the whole site
-assets/style.css      page styles
-assets/fonts/         Inter and OpenMono (SIL OFL 1.1)
-assets/favicon.svg    favicon
-.nojekyll             serve the files as-is on GitHub Pages
+build.py                 static site generator
+content/site.yaml        name, role, links
+content/posts/*.md       essays with a category
+templates/               Jinja templates
+static/                  stylesheet, favicon, fonts
+docs/                    generated site (committed for Pages)
 ```
 
-## Type
+## Build locally
 
-Inter for text, OpenMono for the name label and footer metadata. Both are the same fonts used on the OpenCode website, self-hosted as WOFF2. Licenses are beside the font files.
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python build.py
+
+python3 -m http.server 4173 --directory docs
+# http://localhost:4173
+```
+
+## Add a post
+
+Create `content/posts/my-post.md`:
+
+````markdown
+---
+title: "A title"
+slug: my-post
+description: One sentence for listings and metadata.
+date: 2026-12-12
+category: Security
+---
+
+Opening paragraph.
+
+```go title="example.go"
+func main() {}
+```
+````
+
+Rebuild to regenerate the post, category grouping, and sitemap.
 
 ## Deploy
 
-GitHub Pages serves the `main` branch from the repository root. Edit `index.html`, commit, and push.
+GitHub Pages serves `main` → `/docs`. Commit the regenerated `docs/` folder and push.
 
 ---
 

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page">
+  <h1>About</h1>
+  <p class="lede">I’m {{ site.name }}, a {{ site.role }} at {{ site.company }}, based in {{ site.location }}.</p>
+
+  <p>I work on product security: understanding how products are designed, where they can fail, and how to make the safer default the easy one.</p>
+
+  <p>My background is in backend engineering. I’ve spent years building Go and Python services, APIs, and data pipelines. That shapes how I review systems — I care about the threat model, but also about the transaction boundary, the queue, and the error path.</p>
+
+  <p>I write here about systems, security, and tooling, usually after building something to understand it.</p>
+
+  <dl class="facts">
+    <div><dt>Role</dt><dd>{{ site.role }}</dd></div>
+    <div><dt>Company</dt><dd>{{ site.company }}</dd></div>
+    <div><dt>Location</dt><dd>{{ site.location }}</dd></div>
+    <div><dt>Focus</dt><dd>Product security, backend systems</dd></div>
+  </dl>
+
+  <h2>What I do</h2>
+  <ul class="plain-list">
+    <li>Product security reviews, threat modeling, and secure design.</li>
+    <li>Backend security: APIs, data flows, and failure modes.</li>
+    <li>Developer tooling and technical writing.</li>
+  </ul>
+
+  <h2>Toolbox</h2>
+  <p class="tools">Go · Python · Rust · TypeScript · PostgreSQL · Kafka · Docker · Kubernetes</p>
+
+  <h2>Elsewhere</h2>
+  <ul class="link-list">
+    {% for social in site.socials %}
+    <li>
+      <a href="{{ social.url }}">
+        <span>{{ social.label }}</span>
+        <span class="handle">{{ social.handle }} ↗</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

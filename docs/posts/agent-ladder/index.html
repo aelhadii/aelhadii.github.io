@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The agent ladder: loop, chain, network, graph — Ahmed Elhady</title>
+  <meta name="description" content="Most multi-agent systems are overbuilt. A staged escalation model — add exactly one structural idea at a time, only after a measured failure — keeps agent workflows cheap and debuggable.">
+  <meta name="author" content="Ahmed Elhady">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://aelhadii.github.io/posts/agent-ladder/">
+  <meta property="og:title" content="The agent ladder: loop, chain, network, graph — Ahmed Elhady">
+  <meta property="og:description" content="Most multi-agent systems are overbuilt. A staged escalation model — add exactly one structural idea at a time, only after a measured failure — keeps agent workflows cheap and debuggable.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://aelhadii.github.io/posts/agent-ladder/">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../assets/fonts/openmono-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="page-post">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="site-name" href="../../">Ahmed Elhady</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../../about/">About</a>
+        <a href="../../posts/" class="is-active" aria-current="page">Posts</a>
+        <a href="../../categories/">Categories</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-header">
+    <p class="article-meta">
+      <span>Ahmed Elhady</span>
+      <span aria-hidden="true">·</span>
+      <a href="../../categories/#agents">Agents</a>
+      <span aria-hidden="true">·</span>
+      <time datetime="2026-10-30">Oct 30, 2026</time>
+      <span aria-hidden="true">·</span>
+      <span>5 min read</span>
+    </p>
+    <h1>The agent ladder: loop, chain, network, graph</h1>
+    <p class="lede">Most multi-agent systems are overbuilt. A staged escalation model — add exactly one structural idea at a time, only after a measured failure — keeps agent workflows cheap and debuggable.</p>
+  </header>
+
+  <div class="prose">
+    <p>A single model call is a function. A chain is a pipeline. A network is a conversation. A graph is a program with state. Each one is useful, and each one is more expensive and harder to debug than the last.</p>
+<p>Most agent projects I see start at the wrong rung. A task that needs one retry gets a &ldquo;team of specialists.&rdquo; A fixed three-step process gets a dynamic planner. The result works in the demo and becomes impossible to reason about in production, because nobody can say which agent changed the answer or why the run cost eleven dollars.</p>
+<p><a href="https://github.com/aelhadii/staged-agents" rel="noopener noreferrer">Staged Agents</a> is a Claude Code skill built around a different default: start at the cheapest stage, and climb only when a specific, measured failure justifies it.</p>
+<h2 id="the-four-stages">The four stages</h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Structure</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Loop</strong></td>
+<td>one agent, one task, self-check, retry</td>
+<td>the first answer is often close but not good enough</td>
+</tr>
+<tr>
+<td><strong>Chain</strong></td>
+<td>fixed sequence of specialized steps</td>
+<td>the work has real phases with different inputs</td>
+</tr>
+<tr>
+<td><strong>Network</strong></td>
+<td>agents can hand off and ask each other</td>
+<td>the path is unknown and needs negotiation</td>
+</tr>
+<tr>
+<td><strong>Graph</strong></td>
+<td>explicit state, branches, joins, checkpoints</td>
+<td>the workflow must resume, fan out, or enforce order</td>
+</tr>
+</tbody>
+</table>
+<p>The ladder is not a maturity model. It is a cost model. A loop is one prompt and one verifier. A graph is a scheduler, a state store, and a debugging surface. You should be able to name the failure that the next rung fixes.</p>
+<h2 id="a-loop-needs-a-stop-condition-not-a-vibe">A loop needs a stop condition, not a vibe</h2>
+<p>The cheapest improvement to a single call is a critique-and-revise loop. The failure mode is obvious: the model declares success forever. The fix is a budget and a machine-checkable stop condition.</p>
+<figure class="code"><div class="code-head"><span class="code-file">pipelines/review.yaml</span><span class="code-lang">yaml</span></div><pre class="codehilite"><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">review</span>
+<span class="nt">stage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">chain</span>
+<span class="nt">budget</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">max_calls</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">12</span>
+<span class="w">  </span><span class="nt">max_minutes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+<span class="nt">steps</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">draft</span>
+<span class="w">    </span><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">writer</span>
+<span class="w">    </span><span class="nt">input</span><span class="p">:</span><span class="w"> </span><span class="s">"${story}"</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">critique</span>
+<span class="w">    </span><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">reviewer</span>
+<span class="w">    </span><span class="nt">input</span><span class="p">:</span><span class="w"> </span><span class="s">"${steps.draft.output}"</span>
+<span class="w">    </span><span class="nt">rubric</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">correctness</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">evidence</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">clarity</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">revise</span>
+<span class="w">    </span><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">writer</span>
+<span class="w">    </span><span class="nt">input</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"${steps.draft.output}"</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"${steps.critique.output}"</span>
+<span class="w">    </span><span class="nt">stop_when</span><span class="p">:</span><span class="w"> </span><span class="s">"steps.critique.score</span><span class="nv"> </span><span class="s">&gt;=</span><span class="nv"> </span><span class="s">4"</span>
+</code></pre></figure>
+
+<p>Three details make this operable:</p>
+<ul>
+<li><strong>The critique is structured.</strong> A rubric produces dimensions, not a paragraph of praise.</li>
+<li><strong>The stop condition is data.</strong> <code>score &gt;= 4</code> can be checked by the runner; &ldquo;looks good&rdquo; cannot.</li>
+<li><strong>The budget is explicit.</strong> Twelve calls, twenty minutes. When the budget runs out, the workflow returns the best draft and a visible reason — it does not silently keep going.</li>
+</ul>
+<h2 id="a-chain-is-a-contract-between-steps">A chain is a contract between steps</h2>
+<p>The moment you add a second step, you need a schema for what passes between them. Otherwise every prompt becomes a place where an invisible format assumption can break.</p>
+<figure class="code"><div class="code-head"><span class="code-file">schema/pipeline.schema.json</span><span class="code-lang">json</span></div><pre class="codehilite"><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"$schema"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://json-schema.org/draft/2020-12/schema"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"$id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://example.dev/pipeline.schema.json"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"name"</span><span class="p">,</span><span class="w"> </span><span class="s2">"stage"</span><span class="p">,</span><span class="w"> </span><span class="s2">"budget"</span><span class="p">,</span><span class="w"> </span><span class="s2">"steps"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span><span class="w"> </span><span class="nt">"minLength"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"stage"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"enum"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"loop"</span><span class="p">,</span><span class="w"> </span><span class="s2">"chain"</span><span class="p">,</span><span class="w"> </span><span class="s2">"network"</span><span class="p">,</span><span class="w"> </span><span class="s2">"graph"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"budget"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"max_calls"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"max_calls"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"integer"</span><span class="p">,</span><span class="w"> </span><span class="nt">"minimum"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"max_minutes"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"integer"</span><span class="p">,</span><span class="w"> </span><span class="nt">"minimum"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"additionalProperties"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"steps"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"array"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"minItems"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"items"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"$ref"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#/$defs/step"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"$defs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"step"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"id"</span><span class="p">,</span><span class="w"> </span><span class="s2">"agent"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span><span class="w"> </span><span class="nt">"pattern"</span><span class="p">:</span><span class="w"> </span><span class="s2">"^[a-z][a-z0-9-]*$"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"agent"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"input"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">"stop_when"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"additionalProperties"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></figure>
+
+<p>The schema is not bureaucracy. It is what lets a runner reject a pipeline before spending money, and what lets a reviewer see the shape of a workflow without reading every prompt.</p>
+<h2 id="when-to-climb-and-when-to-stop">When to climb, and when to stop</h2>
+<p>The ladder only works if the rungs are honest. My rules of thumb:</p>
+<p><strong>Stay at loop</strong> if one agent with tools can do the task and the failure is quality, not coordination.</p>
+<p><strong>Climb to chain</strong> when phases genuinely differ — research, then draft, then verify. A chain gives you a place to put a deterministic check between phases.</p>
+<p><strong>Climb to network</strong> only when the path is unknown and agents must negotiate. Handoffs are powerful and expensive; log every one with a reason.</p>
+<p><strong>Climb to graph</strong> when the workflow needs durable state, branches, fan-out, or human approval gates. At that point you are building a workflow engine, and you should treat it like one.</p>
+<p>My favorite outcome of the ladder is a workflow that never climbs. A loop with a hard budget and a good rubric beats a graph with a vague goal almost every time.</p>
+<h2 id="what-i-measure-before-escalating">What I measure before escalating</h2>
+<p>A stage change should be justified by evidence, not aesthetics. Before adding structure, I record:</p>
+<ul>
+<li><strong>Pass rate</strong> on a fixed evaluation set, not a handful of demos.</li>
+<li><strong>Variance</strong> across runs. A workflow that succeeds 60% of the time is not a workflow; it is a slot machine.</li>
+<li><strong>Cost per successful task</strong>, including retries and critique calls.</li>
+<li><strong>Failure taxonomy.</strong> Is the model wrong, or is the process missing a step? Those need different fixes.</li>
+</ul>
+<p>The distinction matters. A model that writes a weak critique will not be fixed by adding a third agent. A process that forgets to verify citations will not be fixed by a bigger budget.</p>
+<h2 id="the-skill-in-practice">The skill, in practice</h2>
+<p>Staged Agents ships as a Claude Code skill and plugin. It includes the stage definitions, the YAML contract, a runner-oriented checklist, and the escalation rules above. The point is not to make every task a graph. It is to make the structural decision explicit — and to make the cheap option the default.</p>
+<p>If you are building agents, the most valuable question is not &ldquo;how many agents should this have?&rdquo; It is &ldquo;what is the smallest structure that makes this failure impossible to ignore?&rdquo;</p>
+  </div>
+
+  <footer class="article-footer">
+    <span>Filed under <a href="../../categories/#agents">Agents</a></span>
+    <a href="../../posts/">← All posts</a>
+  </footer>
+</article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>© 2026 Ahmed Elhady</span>
+      <span>Product Security Engineer · Buguard · Egypt</span>
+    </div>
+  </footer>
+</body>
+</html>

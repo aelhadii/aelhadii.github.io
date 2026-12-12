@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What a storage engine knows that your application doesn&#39;t — Ahmed Elhady</title>
+  <meta name="description" content="An append-only log, a sparse index, and a bloom filter are three small ideas that explain why databases behave the way they do. I built a lab to make them visible.">
+  <meta name="author" content="Ahmed Elhady">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://aelhadii.github.io/posts/what-a-storage-engine-knows/">
+  <meta property="og:title" content="What a storage engine knows that your application doesn&#39;t — Ahmed Elhady">
+  <meta property="og:description" content="An append-only log, a sparse index, and a bloom filter are three small ideas that explain why databases behave the way they do. I built a lab to make them visible.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://aelhadii.github.io/posts/what-a-storage-engine-knows/">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../assets/fonts/openmono-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="page-post">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="site-name" href="../../">Ahmed Elhady</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../../about/">About</a>
+        <a href="../../posts/" class="is-active" aria-current="page">Posts</a>
+        <a href="../../categories/">Categories</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-header">
+    <p class="article-meta">
+      <span>Ahmed Elhady</span>
+      <span aria-hidden="true">·</span>
+      <a href="../../categories/#storage">Storage</a>
+      <span aria-hidden="true">·</span>
+      <time datetime="2026-02-08">Feb 8, 2026</time>
+      <span aria-hidden="true">·</span>
+      <span>5 min read</span>
+    </p>
+    <h1>What a storage engine knows that your application doesn&#39;t</h1>
+    <p class="lede">An append-only log, a sparse index, and a bloom filter are three small ideas that explain why databases behave the way they do. I built a lab to make them visible.</p>
+  </header>
+
+  <div class="prose">
+    <p>Most application code treats a database as a function: write a row, read a row, trust that it is there. That abstraction is useful right up until it leaks — a compaction stall, a read that touches four files, a delete that makes the disk usage go up.</p>
+<p>I built two things to make those leaks legible: <strong>SLSSE</strong>, a small Bitcask-style storage engine in Go, and <strong>Visualize It</strong>, a browser lab that plays an LSM-tree&rsquo;s internals one step at a time. This post is the short version of what I learned building them.</p>
+<h2 id="the-log-is-the-source-of-truth">The log is the source of truth</h2>
+<p>A log-structured engine starts with one rule: never modify a file in place. Every write is appended. A record is just a key, a value, and enough framing to read it back.</p>
+<figure class="code"><div class="code-head"><span class="code-file">internal/segment/record.go</span><span class="code-lang">go</span></div><pre class="codehilite"><code><span class="kd">type</span><span class="w"> </span><span class="nx">Record</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">Key</span><span class="w">       </span><span class="kt">string</span>
+<span class="w">	</span><span class="nx">Value</span><span class="w">     </span><span class="p">[]</span><span class="kt">byte</span>
+<span class="w">	</span><span class="nx">Tombstone</span><span class="w"> </span><span class="kt">bool</span>
+<span class="p">}</span>
+
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="nx">Record</span><span class="p">)</span><span class="w"> </span><span class="nx">AppendTo</span><span class="p">(</span><span class="nx">dst</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">dst</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">binary</span><span class="p">.</span><span class="nx">BigEndian</span><span class="p">.</span><span class="nx">AppendUint32</span><span class="p">(</span><span class="nx">dst</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">Key</span><span class="p">)))</span>
+<span class="w">	</span><span class="nx">dst</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">append</span><span class="p">(</span><span class="nx">dst</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">Key</span><span class="p">...)</span>
+
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">Tombstone</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="c1">// A zero-length value with the tombstone flag means "deleted".</span>
+<span class="w">		</span><span class="nx">dst</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">append</span><span class="p">(</span><span class="nx">dst</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">dst</span>
+<span class="w">	</span><span class="p">}</span>
+
+<span class="w">	</span><span class="nx">dst</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">binary</span><span class="p">.</span><span class="nx">BigEndian</span><span class="p">.</span><span class="nx">AppendUint32</span><span class="p">(</span><span class="nx">dst</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">Value</span><span class="p">)))</span>
+<span class="w">	</span><span class="k">return</span><span class="w"> </span><span class="nb">append</span><span class="p">(</span><span class="nx">dst</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">Value</span><span class="p">...)</span>
+<span class="p">}</span>
+</code></pre></figure>
+
+<p>That is the whole write path in SLSSE: append, update an in-memory map from key to file offset, return. Writes are sequential, which is friendly to disks. Reads are the interesting part. To find a key, you either have its offset in memory or you scan backward through the log. The in-memory index is the price of fast reads.</p>
+<p>A production engine adds checksums, compression, and crash recovery. The shape does not change: the log is authoritative, and every other structure is a shortcut that can be rebuilt from it.</p>
+<h2 id="an-index-is-a-promise-about-where-not-to-look">An index is a promise about where not to look</h2>
+<p>An SSTable is an immutable sorted file. Because it is sorted, you do not need an index entry for every key. You need one every few kilobytes: a sparse index that tells you the range where the key could live, then one sequential scan inside that range.</p>
+<figure class="code"><div class="code-head"><span class="code-file">internal/sstable/index.go</span><span class="code-lang">go</span></div><pre class="codehilite"><code><span class="kd">type</span><span class="w"> </span><span class="nx">IndexEntry</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">Key</span><span class="w">    </span><span class="kt">string</span>
+<span class="w">	</span><span class="nx">Offset</span><span class="w"> </span><span class="kt">int64</span>
+<span class="p">}</span>
+
+<span class="c1">// One entry every 16 records keeps the index small enough to hold in RAM.</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">BuildIndex</span><span class="p">(</span><span class="nx">records</span><span class="w"> </span><span class="p">[]</span><span class="nx">Record</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="nx">IndexEntry</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">index</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nb">make</span><span class="p">([]</span><span class="nx">IndexEntry</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nx">records</span><span class="p">)</span><span class="o">/</span><span class="mi">16</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span>
+<span class="w">	</span><span class="kd">var</span><span class="w"> </span><span class="nx">offset</span><span class="w"> </span><span class="kt">int64</span>
+<span class="w">	</span><span class="k">for</span><span class="w"> </span><span class="nx">i</span><span class="p">,</span><span class="w"> </span><span class="nx">record</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="nx">records</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">if</span><span class="w"> </span><span class="nx">i</span><span class="o">%</span><span class="mi">16</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">{</span>
+<span class="w">			</span><span class="nx">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">append</span><span class="p">(</span><span class="nx">index</span><span class="p">,</span><span class="w"> </span><span class="nx">IndexEntry</span><span class="p">{</span><span class="nx">Key</span><span class="p">:</span><span class="w"> </span><span class="nx">record</span><span class="p">.</span><span class="nx">Key</span><span class="p">,</span><span class="w"> </span><span class="nx">Offset</span><span class="p">:</span><span class="w"> </span><span class="nx">offset</span><span class="p">})</span>
+<span class="w">		</span><span class="p">}</span>
+<span class="w">		</span><span class="nx">offset</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="kt">int64</span><span class="p">(</span><span class="nx">record</span><span class="p">.</span><span class="nx">EncodedSize</span><span class="p">())</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="k">return</span><span class="w"> </span><span class="nx">index</span>
+<span class="p">}</span>
+</code></pre></figure>
+
+<p>The subtle win is not just speed. A sparse index bounds the work: a lookup touches at most one data block per file. That bound is what lets an LSM-tree reason about read amplification instead of hoping.</p>
+<h2 id="bloom-filters-buy-negative-answers">Bloom filters buy negative answers</h2>
+<p>The most common read in a key-value store is a miss. If a key is not in an SSTable, the engine should not pay to scan it. A bloom filter answers &ldquo;definitely not here&rdquo; with no false negatives, at the cost of a few bits per key and occasional false positives.</p>
+<p>The false-positive rate is tunable:</p>
+<table>
+<thead>
+<tr>
+<th>Bits per key</th>
+<th>Hash functions</th>
+<th>False-positive rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td>3</td>
+<td>~14%</td>
+</tr>
+<tr>
+<td>8</td>
+<td>5</td>
+<td>~2%</td>
+</tr>
+<tr>
+<td>10</td>
+<td>7</td>
+<td>~1%</td>
+</tr>
+<tr>
+<td>16</td>
+<td>11</td>
+<td>~0.05%</td>
+</tr>
+</tbody>
+</table>
+<p>Visualize It implements the actual bit array and shows the false positives, rather than hiding them behind a library call. That was the point of the project: a bloom filter is easier to trust once you have watched it lie to you once.</p>
+<h2 id="the-write-path-in-five-moves">The write path, in five moves</h2>
+<p>An LSM-tree is a pipeline. Each step exists to turn random writes into sequential ones, and each step moves cost somewhere else.</p>
+<ol>
+<li><strong>Write-ahead log.</strong> Append the mutation for durability.</li>
+<li><strong>Memtable.</strong> Insert into an in-memory sorted structure.</li>
+<li><strong>Flush.</strong> When the memtable is full, write it out as an immutable SSTable.</li>
+<li><strong>Read.</strong> Check the memtable, then each SSTable from newest to oldest, using the sparse index and bloom filter.</li>
+<li><strong>Compaction.</strong> Merge SSTables, drop overwritten values and tombstones, and reclaim space.</li>
+</ol>
+<p>Deletes are writes too. A tombstone is a value that says &ldquo;this key is gone.&rdquo; The space is only reclaimed when compaction rewrites the older value out of existence. This is why deleting data can temporarily increase disk usage — a fact that surprises almost everyone the first time they see it.</p>
+<h2 id="amplification-is-the-budget">Amplification is the budget</h2>
+<p>Every storage engine spends three currencies:</p>
+<table>
+<thead>
+<tr>
+<th>Currency</th>
+<th>What it measures</th>
+<th>LSM tendency</th>
+<th>B-tree tendency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Write amplification</td>
+<td>bytes written per logical write</td>
+<td>high</td>
+<td>low</td>
+</tr>
+<tr>
+<td>Read amplification</td>
+<td>files touched per read</td>
+<td>high</td>
+<td>low</td>
+</tr>
+<tr>
+<td>Space amplification</td>
+<td>disk used vs live data</td>
+<td>medium</td>
+<td>low</td>
+</tr>
+</tbody>
+</table>
+<p>There is no free lunch; there is only which currency you spend. Size-tiered compaction optimizes write amplification and tolerates space amplification. Leveled compaction optimizes space and read amplification and pays in writes. The right choice depends on whether the workload is write-heavy, read-heavy, or storage-constrained.</p>
+<p>I put live counters for all three in Visualize It because the tradeoff is easier to feel than to memorize. Write a key, watch it enter the WAL, the memtable, a flushed SSTable. Force a compaction and watch the counters move.</p>
+<h2 id="what-changed-in-how-i-write-application-code">What changed in how I write application code</h2>
+<p>Building the engine changed three habits:</p>
+<ul>
+<li><strong>I treat deletes as writes with a delayed cost.</strong> Retention and compaction are product decisions, not database trivia.</li>
+<li><strong>I ask what a read touches.</strong> An index that exists in the schema may not be the index the query uses.</li>
+<li><strong>I measure the backlog, not just the latency.</strong> Averages hide the compaction or queue that is about to become an outage.</li>
+</ul>
+<p>The code is public in <a href="https://github.com/aelhady03/slsse" rel="noopener noreferrer">SLSSE</a>, and the lab is live at <a href="https://aelhady03.github.io/visualize-it/" rel="noopener noreferrer">aelhady03.github.io/visualize-it</a>. If you have ever wondered why your database gets slower after a bulk load, start with the flush.</p>
+  </div>
+
+  <footer class="article-footer">
+    <span>Filed under <a href="../../categories/#storage">Storage</a></span>
+    <a href="../../posts/">← All posts</a>
+  </footer>
+</article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>© 2026 Ahmed Elhady</span>
+      <span>Product Security Engineer · Buguard · Egypt</span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros.html" import post_list %}
+
+{% block content %}
+<section class="page">
+  <h1>Posts</h1>
+  <p class="lede">Essays on systems, security, and the tools that make software easier to reason about.</p>
+
+  <div class="section-head">
+    <h2>All posts</h2>
+    <span class="count">{{ posts | length }} posts</span>
+  </div>
+  {{ post_list(posts, root) }}
+</section>
+{% endblock %}

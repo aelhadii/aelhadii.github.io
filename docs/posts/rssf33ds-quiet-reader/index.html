@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A quieter way to read engineering blogs — Ahmed Elhady</title>
+  <meta name="description" content="rssf33ds is a terminal reader for 36 backend and systems blogs. The interesting part was not the TUI — it was deciding what to leave out.">
+  <meta name="author" content="Ahmed Elhady">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://aelhadii.github.io/posts/rssf33ds-quiet-reader/">
+  <meta property="og:title" content="A quieter way to read engineering blogs — Ahmed Elhady">
+  <meta property="og:description" content="rssf33ds is a terminal reader for 36 backend and systems blogs. The interesting part was not the TUI — it was deciding what to leave out.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://aelhadii.github.io/posts/rssf33ds-quiet-reader/">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../assets/fonts/openmono-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="page-post">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="site-name" href="../../">Ahmed Elhady</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../../about/">About</a>
+        <a href="../../posts/" class="is-active" aria-current="page">Posts</a>
+        <a href="../../categories/">Categories</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-header">
+    <p class="article-meta">
+      <span>Ahmed Elhady</span>
+      <span aria-hidden="true">·</span>
+      <a href="../../categories/#tooling">Tooling</a>
+      <span aria-hidden="true">·</span>
+      <time datetime="2026-10-18">Oct 18, 2026</time>
+      <span aria-hidden="true">·</span>
+      <span>5 min read</span>
+    </p>
+    <h1>A quieter way to read engineering blogs</h1>
+    <p class="lede">rssf33ds is a terminal reader for 36 backend and systems blogs. The interesting part was not the TUI — it was deciding what to leave out.</p>
+  </header>
+
+  <div class="prose">
+    <p>I read a lot of engineering blogs, and I was doing it badly. Forty tabs, three newsletter digests, a read-later app I never opened. The writing was good; the interface around it was not. Every reader wanted to be a feed, a social network, and a recommendation engine at the same time.</p>
+<p><a href="https://github.com/aelhadii/rssf33ds" rel="noopener noreferrer">rssf33ds</a> is the opposite: a terminal reader for 36 curated backend and systems blogs, with three views and no algorithm. Feed list, article list, reader. Search when you want it; quiet when you do not.</p>
+<h2 id="the-constraints-came-first">The constraints came first</h2>
+<p>The design brief fit on an index card:</p>
+<ul>
+<li><strong>Keyboard only.</strong> No mouse, no toolbars, no mode I have to discover.</li>
+<li><strong>Full text, cleaned.</strong> If a feed only publishes an excerpt, fetch the article and extract the main content.</li>
+<li><strong>One hundred columns.</strong> Long lines are re-wrapped when the terminal resizes; nothing is horizontally scrolled.</li>
+<li><strong>Never block.</strong> Fetching, parsing, indexing, searching, and rendering happen in the background.</li>
+<li><strong>Offline is a state, not an error.</strong> Cached articles remain readable and are marked as cached.</li>
+<li><strong>Hostile input is input.</strong> Strip escape sequences and control characters before display.</li>
+</ul>
+<p>Those constraints are the product. A terminal reader that blocks on a slow feed is worse than a browser tab, because at least the tab shows a spinner.</p>
+<h2 id="three-views-one-model">Three views, one model</h2>
+<p>The app follows the Bubble Tea model: state, update, view. Every network event becomes a message; every key press becomes a message; the view is a pure function of the current model.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>feed</code></td>
+<td>fetch, validate, parse RSS/Atom, cache responses</td>
+</tr>
+<tr>
+<td><code>article</code></td>
+<td>extract main content, clean markup, render Markdown</td>
+</tr>
+<tr>
+<td><code>index</code></td>
+<td>tokenize titles, authors, and bodies; serve as-you-type search</td>
+</tr>
+<tr>
+<td><code>ui</code></td>
+<td>three screens, key bindings, layout, resize handling</td>
+</tr>
+<tr>
+<td><code>cache</code></td>
+<td>ETag/Last-Modified revalidation, bounded disk use</td>
+</tr>
+</tbody>
+</table>
+<p>Separating the reader from the network was the decision that made the rest easy. The UI never calls <code>http.Get</code>; it sends a command, and the result arrives as a message. Resizing the terminal does not refetch anything. Searching does not block the render loop.</p>
+<h2 id="fetch-eight-at-a-time">Fetch eight at a time</h2>
+<p>At startup the app loads all 36 feeds. Sequentially, that would be slow; unbounded, it would be rude. A small worker pool gives a predictable bound without a scheduler dependency.</p>
+<figure class="code"><div class="code-head"><span class="code-file">internal/feed/fetch.go</span><span class="code-lang">go</span></div><pre class="codehilite"><code><span class="kd">type</span><span class="w"> </span><span class="nx">Result</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">Feed</span><span class="w">     </span><span class="nx">Feed</span>
+<span class="w">	</span><span class="nx">Articles</span><span class="w"> </span><span class="p">[]</span><span class="nx">Article</span>
+<span class="w">	</span><span class="nx">Err</span><span class="w">      </span><span class="kt">error</span>
+<span class="w">	</span><span class="nx">Cached</span><span class="w">   </span><span class="kt">bool</span>
+<span class="p">}</span>
+
+<span class="kd">func</span><span class="w"> </span><span class="nx">FetchAll</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">feeds</span><span class="w"> </span><span class="p">[]</span><span class="nx">Feed</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;-</span><span class="kt">chan</span><span class="w"> </span><span class="nx">Result</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">out</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nb">make</span><span class="p">(</span><span class="kt">chan</span><span class="w"> </span><span class="nx">Result</span><span class="p">,</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nx">feeds</span><span class="p">))</span>
+<span class="w">	</span><span class="nx">sem</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nb">make</span><span class="p">(</span><span class="kt">chan</span><span class="w"> </span><span class="kd">struct</span><span class="p">{},</span><span class="w"> </span><span class="mi">8</span><span class="p">)</span>
+<span class="w">	</span><span class="kd">var</span><span class="w"> </span><span class="nx">wg</span><span class="w"> </span><span class="nx">sync</span><span class="p">.</span><span class="nx">WaitGroup</span>
+
+<span class="w">	</span><span class="k">for</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">feed</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="nx">feeds</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="nx">wg</span><span class="p">.</span><span class="nx">Add</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="w">		</span><span class="k">go</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">feed</span><span class="w"> </span><span class="nx">Feed</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">			</span><span class="k">defer</span><span class="w"> </span><span class="nx">wg</span><span class="p">.</span><span class="nx">Done</span><span class="p">()</span>
+<span class="w">			</span><span class="k">select</span><span class="w"> </span><span class="p">{</span>
+<span class="w">			</span><span class="k">case</span><span class="w"> </span><span class="nx">sem</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="kd">struct</span><span class="p">{}{}:</span>
+<span class="w">				</span><span class="k">defer</span><span class="w"> </span><span class="kd">func</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">&lt;-</span><span class="nx">sem</span><span class="w"> </span><span class="p">}()</span>
+<span class="w">			</span><span class="k">case</span><span class="w"> </span><span class="o">&lt;-</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Done</span><span class="p">():</span>
+<span class="w">				</span><span class="nx">out</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="nx">Result</span><span class="p">{</span><span class="nx">Feed</span><span class="p">:</span><span class="w"> </span><span class="nx">feed</span><span class="p">,</span><span class="w"> </span><span class="nx">Err</span><span class="p">:</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Err</span><span class="p">()}</span>
+<span class="w">				</span><span class="k">return</span>
+<span class="w">			</span><span class="p">}</span>
+<span class="w">			</span><span class="nx">out</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="nx">fetchOne</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">feed</span><span class="p">)</span>
+<span class="w">		</span><span class="p">}(</span><span class="nx">feed</span><span class="p">)</span>
+<span class="w">	</span><span class="p">}</span>
+
+<span class="w">	</span><span class="k">go</span><span class="w"> </span><span class="kd">func</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="nx">wg</span><span class="p">.</span><span class="nx">Wait</span><span class="p">()</span>
+<span class="w">		</span><span class="nb">close</span><span class="p">(</span><span class="nx">out</span><span class="p">)</span>
+<span class="w">	</span><span class="p">}()</span>
+
+<span class="w">	</span><span class="k">return</span><span class="w"> </span><span class="nx">out</span>
+<span class="p">}</span>
+</code></pre></figure>
+
+<p>The buffer is sized to the number of feeds so a worker never blocks forever if the consumer is slow. Eight concurrent requests is fast enough on a home connection and small enough that no single site sees a spike.</p>
+<h2 id="cache-with-etags-not-hope">Cache with ETags, not hope</h2>
+<p>A feed reader should not redownload unchanged articles. The cache stores the response body plus the validator headers, then sends them back on the next request.</p>
+<figure class="code"><div class="code-head"><span class="code-file">internal/feed/cache.go</span><span class="code-lang">go</span></div><pre class="codehilite"><code><span class="kd">type</span><span class="w"> </span><span class="nx">Entry</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">URL</span><span class="w">          </span><span class="kt">string</span><span class="w">    </span><span class="s">`json:"url"`</span>
+<span class="w">	</span><span class="nx">ETag</span><span class="w">         </span><span class="kt">string</span><span class="w">    </span><span class="s">`json:"etag,omitempty"`</span>
+<span class="w">	</span><span class="nx">LastModified</span><span class="w"> </span><span class="kt">string</span><span class="w">    </span><span class="s">`json:"last_modified,omitempty"`</span>
+<span class="w">	</span><span class="nx">Body</span><span class="w">         </span><span class="p">[]</span><span class="kt">byte</span><span class="w">    </span><span class="s">`json:"body"`</span>
+<span class="w">	</span><span class="nx">FetchedAt</span><span class="w">    </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span><span class="w"> </span><span class="s">`json:"fetched_at"`</span>
+<span class="p">}</span>
+
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="w"> </span><span class="o">*</span><span class="nx">Fetcher</span><span class="p">)</span><span class="w"> </span><span class="nx">conditionalGet</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">entry</span><span class="w"> </span><span class="nx">Entry</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">Entry</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">NewRequestWithContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">MethodGet</span><span class="p">,</span><span class="w"> </span><span class="nx">entry</span><span class="p">.</span><span class="nx">URL</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="p">)</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">entry</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">entry</span><span class="p">.</span><span class="nx">ETag</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">""</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="nx">req</span><span class="p">.</span><span class="nx">Header</span><span class="p">.</span><span class="nx">Set</span><span class="p">(</span><span class="s">"If-None-Match"</span><span class="p">,</span><span class="w"> </span><span class="nx">entry</span><span class="p">.</span><span class="nx">ETag</span><span class="p">)</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">entry</span><span class="p">.</span><span class="nx">LastModified</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">""</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="nx">req</span><span class="p">.</span><span class="nx">Header</span><span class="p">.</span><span class="nx">Set</span><span class="p">(</span><span class="s">"If-Modified-Since"</span><span class="p">,</span><span class="w"> </span><span class="nx">entry</span><span class="p">.</span><span class="nx">LastModified</span><span class="p">)</span>
+<span class="w">	</span><span class="p">}</span>
+
+<span class="w">	</span><span class="nx">resp</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">client</span><span class="p">.</span><span class="nx">Do</span><span class="p">(</span><span class="nx">req</span><span class="p">)</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">entry</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="k">defer</span><span class="w"> </span><span class="nx">resp</span><span class="p">.</span><span class="nx">Body</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
+
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">resp</span><span class="p">.</span><span class="nx">StatusCode</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">StatusNotModified</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">entry</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="c1">// cached copy is still current</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="c1">// ... read a size-capped body and update the entry</span>
+<span class="p">}</span>
+</code></pre></figure>
+
+<p>Two details matter more than they look. First, the body read is size-capped and time-limited; a feed is untrusted input. Second, a failed refresh falls back to the cached copy and flags it as offline. The reader degrades into a local archive instead of an error screen.</p>
+<h2 id="treat-feed-text-as-hostile">Treat feed text as hostile</h2>
+<p>Feeds are HTML from the internet, rendered into a terminal that interprets escape sequences. That combination is a security boundary. Before anything reaches the renderer, control sequences are removed.</p>
+<figure class="code"><div class="code-head"><span class="code-file">internal/article/sanitize.go</span><span class="code-lang">go</span></div><pre class="codehilite"><code><span class="kd">var</span><span class="w"> </span><span class="nx">ansi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">regexp</span><span class="p">.</span><span class="nx">MustCompile</span><span class="p">(</span><span class="s">`\x1b\[[0-9;?]*[ -/]*[@-~]`</span><span class="p">)</span>
+
+<span class="kd">func</span><span class="w"> </span><span class="nx">Sanitize</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ansi</span><span class="p">.</span><span class="nx">ReplaceAllString</span><span class="p">(</span><span class="nx">s</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">)</span>
+<span class="w">	</span><span class="k">return</span><span class="w"> </span><span class="nx">strings</span><span class="p">.</span><span class="nx">Map</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="kt">rune</span><span class="p">)</span><span class="w"> </span><span class="kt">rune</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">if</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'\n'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'\t'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mh">0x20</span><span class="w"> </span><span class="p">{</span>
+<span class="w">			</span><span class="k">return</span><span class="w"> </span><span class="nx">r</span>
+<span class="w">		</span><span class="p">}</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span>
+<span class="w">	</span><span class="p">},</span><span class="w"> </span><span class="nx">s</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></figure>
+
+<p>The extraction step is similarly conservative: strip scripts, navigation, share bars, sponsor blocks, and images, then render the remaining prose as Markdown wrapped to the terminal width. If extraction fails, show the feed&rsquo;s own summary. An incomplete article is better than a broken screen.</p>
+<h2 id="search-as-you-type">Search as you type</h2>
+<p>Full-text search runs over a local index of titles, blog names, authors, and article bodies. Queries are cheap because the corpus is small — a few thousand articles, not the web. Results update on each keystroke, and the selected result opens in the reader without leaving the keyboard.</p>
+<p>The search UI shows a count and the active scope:</p>
+<figure class="code"><div class="code-head"><span class="code-file">snippet.text</span><span class="code-lang">text</span></div><pre class="codehilite"><code>  Search · all blogs
+
+  / kafka
+  34 results · 36/36 blogs
+  │ Kafka 101
+  │ High Scalability · 2024-05-09 · This is a guest article by Stanislav Kozlovski…
+</code></pre></figure>
+
+<p>That tiny header does a lot of work. It tells you the query ran, how much it searched, and where the results came from. No infinite scroll, no ranking mystery.</p>
+<h2 id="what-i-would-not-add">What I would not add</h2>
+<p>The temptation with a reader is to add the things readers usually have: unread counts, folders, highlights, sync, recommendations. I have resisted all of them so far.</p>
+<p>Unread counts turn reading into inbox zero. Folders are a taxonomy I would maintain instead of reading. Sync is a distributed system hiding behind a checkbox. Recommendations are the thing I was trying to escape.</p>
+<p>What remains is a tool that opens fast, shows the writing, and gets out of the way. That is a small feature list, but it is the one I actually use every day.</p>
+  </div>
+
+  <footer class="article-footer">
+    <span>Filed under <a href="../../categories/#tooling">Tooling</a></span>
+    <a href="../../posts/">← All posts</a>
+  </footer>
+</article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>© 2026 Ahmed Elhady</span>
+      <span>Product Security Engineer · Buguard · Egypt</span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSVoyant: the schema is the product — Ahmed Elhady</title>
+  <meta name="description" content="Point CSVoyant at a CSV URL and it infers a schema, creates a ClickHouse table, ingests the rows, and builds a dashboard. The hard part is deciding what the data means.">
+  <meta name="author" content="Ahmed Elhady">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://aelhadii.github.io/posts/csvoyant-schema-is-the-product/">
+  <meta property="og:title" content="CSVoyant: the schema is the product — Ahmed Elhady">
+  <meta property="og:description" content="Point CSVoyant at a CSV URL and it infers a schema, creates a ClickHouse table, ingests the rows, and builds a dashboard. The hard part is deciding what the data means.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://aelhadii.github.io/posts/csvoyant-schema-is-the-product/">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../assets/fonts/openmono-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="page-post">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="site-name" href="../../">Ahmed Elhady</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../../about/">About</a>
+        <a href="../../posts/" class="is-active" aria-current="page">Posts</a>
+        <a href="../../categories/">Categories</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-header">
+    <p class="article-meta">
+      <span>Ahmed Elhady</span>
+      <span aria-hidden="true">·</span>
+      <a href="../../categories/#data">Data</a>
+      <span aria-hidden="true">·</span>
+      <time datetime="2026-07-15">Jul 15, 2026</time>
+      <span aria-hidden="true">·</span>
+      <span>5 min read</span>
+    </p>
+    <h1>CSVoyant: the schema is the product</h1>
+    <p class="lede">Point CSVoyant at a CSV URL and it infers a schema, creates a ClickHouse table, ingests the rows, and builds a dashboard. The hard part is deciding what the data means.</p>
+  </header>
+
+  <div class="prose">
+    <p>A CSV file is a promise that every row has the same shape, made by someone who has not checked. Dates come in three formats, numbers carry currency symbols, empty strings mean both zero and unknown, and the header row might be metadata. &ldquo;Just load it&rdquo; is a much harder request than it sounds.</p>
+<p><a href="https://github.com/aelhadii/csvoyant" rel="noopener noreferrer">CSVoyant</a> takes a URL to a CSV, streams it through a worker, infers a schema, writes it into ClickHouse, and renders an interactive dashboard from the result. It is multi-tenant, JWT-authenticated, and observable end to end. The architectural lesson is simple: in a data product, the schema is the product.</p>
+<h2 id="the-pipeline">The pipeline</h2>
+<figure class="code"><div class="code-head"><span class="code-file">snippet.text</span><span class="code-lang">text</span></div><pre class="codehilite"><code>POST /datasets { url }
+        │
+        ▼
+  API (Rust + Axum) ──► Postgres: job row (queued)
+        │
+        ▼
+   RabbitMQ ──► Worker (Rust)
+                   │  stream CSV from URL
+                   │  sample → infer types
+                   │  CREATE TABLE in ClickHouse
+                   │  batched INSERT
+                   ▼
+              Postgres: job ready + dashboard spec
+                   │
+                   ▼
+          Next.js: auto-generated dashboard
+</code></pre></figure>
+
+<p>Every hop is durable. The API does not fetch the file; it enqueues a job and returns an ID. The worker owns the network call, the inference, and the insert. If the worker crashes, RabbitMQ redelivers; the job state machine decides whether to retry, fail, or resume.</p>
+<p>The message is deliberately small and versioned:</p>
+<figure class="code"><div class="code-head"><span class="code-file">contracts/ingest-job.json</span><span class="code-lang">json</span></div><pre class="codehilite"><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"job_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"01J8Z6Q4T7V9K2M3N5P6R7S8T9"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"tenant_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"t_8f2c1a"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"source_url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://example.com/events-2026-07.csv"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"dataset_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ds_4b91e0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"attempt"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"requested_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-07-15T09:14:03Z"</span>
+<span class="p">}</span>
+</code></pre></figure>
+
+<p>The worker never trusts <code>dataset_id</code> from the message for authorization. It reloads the job and tenant from Postgres. A queue message is an instruction to do work, not a source of truth about who is allowed to do it.</p>
+<h2 id="inference-is-a-set-of-defensible-defaults">Inference is a set of defensible defaults</h2>
+<p>A schema inference engine cannot be correct in the abstract. It can only be predictable. CSVoyant samples rows, scores each candidate type, and applies a fixed precedence.</p>
+<table>
+<thead>
+<tr>
+<th>Observed values</th>
+<th>Inferred type</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>true</code>, <code>false</code>, <code>0</code>, <code>1</code></td>
+<td><code>Bool</code></td>
+<td>only if the whole column matches</td>
+</tr>
+<tr>
+<td><code>42</code>, <code>-7</code>, <code>1_000</code></td>
+<td><code>Int64</code></td>
+<td>strip grouping separators first</td>
+</tr>
+<tr>
+<td><code>3.14</code>, <code>1e6</code></td>
+<td><code>Float64</code></td>
+<td>integers that overflow Int64 fall here</td>
+</tr>
+<tr>
+<td><code>2026-07-15</code>, ISO-8601</td>
+<td><code>DateTime64(3)</code></td>
+<td>parse only with an explicit layout list</td>
+</tr>
+<tr>
+<td>everything else</td>
+<td><code>String</code></td>
+<td>the safe default, never lossy</td>
+</tr>
+</tbody>
+</table>
+<p>The precedence is intentional. A column of <code>00123</code> is not an integer; it is a string that happens to contain digits. Leading zeros are data, and casting them away is a silent corruption. The same applies to phone numbers and postal codes.</p>
+<figure class="code"><div class="code-head"><span class="code-file">worker/src/infer.rs</span><span class="code-lang">rust</span></div><pre class="codehilite"><code><span class="cp">#[derive(Debug, Clone, Copy, PartialEq)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="nc">ColumnType</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Bool</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Int64</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Float64</span><span class="p">,</span>
+<span class="w">    </span><span class="n">DateTime</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Text</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">infer</span><span class="p">(</span><span class="n">values</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="p">[</span><span class="o">&amp;</span><span class="kt">str</span><span class="p">])</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">ColumnType</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">non_empty</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;&amp;</span><span class="kt">str</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">values</span>
+<span class="w">        </span><span class="p">.</span><span class="n">iter</span><span class="p">()</span>
+<span class="w">        </span><span class="p">.</span><span class="n">copied</span><span class="p">()</span>
+<span class="w">        </span><span class="p">.</span><span class="n">filter</span><span class="p">(</span><span class="o">|</span><span class="n">v</span><span class="o">|</span><span class="w"> </span><span class="o">!</span><span class="n">v</span><span class="p">.</span><span class="n">trim</span><span class="p">().</span><span class="n">is_empty</span><span class="p">())</span>
+<span class="w">        </span><span class="p">.</span><span class="n">collect</span><span class="p">();</span>
+
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">non_empty</span><span class="p">.</span><span class="n">is_empty</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ColumnType</span><span class="p">::</span><span class="n">Text</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">non_empty</span><span class="p">.</span><span class="n">iter</span><span class="p">().</span><span class="n">all</span><span class="p">(</span><span class="o">|</span><span class="n">v</span><span class="o">|</span><span class="w"> </span><span class="n">is_bool</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ColumnType</span><span class="p">::</span><span class="n">Bool</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">non_empty</span><span class="p">.</span><span class="n">iter</span><span class="p">().</span><span class="n">all</span><span class="p">(</span><span class="o">|</span><span class="n">v</span><span class="o">|</span><span class="w"> </span><span class="n">is_int</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ColumnType</span><span class="p">::</span><span class="n">Int64</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">non_empty</span><span class="p">.</span><span class="n">iter</span><span class="p">().</span><span class="n">all</span><span class="p">(</span><span class="o">|</span><span class="n">v</span><span class="o">|</span><span class="w"> </span><span class="n">is_float</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ColumnType</span><span class="p">::</span><span class="n">Float64</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">non_empty</span><span class="p">.</span><span class="n">iter</span><span class="p">().</span><span class="n">all</span><span class="p">(</span><span class="o">|</span><span class="n">v</span><span class="o">|</span><span class="w"> </span><span class="n">is_datetime</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ColumnType</span><span class="p">::</span><span class="n">DateTime</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">ColumnType</span><span class="p">::</span><span class="n">Text</span>
+<span class="p">}</span>
+</code></pre></figure>
+
+<p>Two guardrails keep this honest. The first is a <strong>sample floor</strong>: inference reads enough rows to see a late type conflict, not just the first ten. The second is a <strong>visible report</strong>: the dashboard shows which columns were inferred, which values failed, and how many rows were coerced. Silent coercion is how a dashboard becomes fiction.</p>
+<h2 id="the-table-is-generated-the-identifier-is-not">The table is generated, the identifier is not</h2>
+<p>ClickHouse DDL cannot parameterize table names. That makes identifier handling a security boundary, not a formatting detail. The tenant and dataset IDs are validated against an allowlist pattern, and the final identifier is quoted.</p>
+<figure class="code"><div class="code-head"><span class="code-file">clickhouse/dataset.sql</span><span class="code-lang">sql</span></div><pre class="codehilite"><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="ss">"ds__8f2c1a__4b91e0"</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">_row_id</span><span class="w">      </span><span class="n">UInt64</span><span class="p">,</span>
+<span class="w">  </span><span class="n">_ingested_at</span><span class="w"> </span><span class="n">DateTime64</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="s1">'UTC'</span><span class="p">),</span>
+<span class="w">  </span><span class="n">event_time</span><span class="w">   </span><span class="k">Nullable</span><span class="p">(</span><span class="n">DateTime64</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="s1">'UTC'</span><span class="p">)),</span>
+<span class="w">  </span><span class="n">country</span><span class="w">      </span><span class="n">LowCardinality</span><span class="p">(</span><span class="k">Nullable</span><span class="p">(</span><span class="n">String</span><span class="p">)),</span>
+<span class="w">  </span><span class="n">revenue</span><span class="w">      </span><span class="k">Nullable</span><span class="p">(</span><span class="n">Float64</span><span class="p">),</span>
+<span class="w">  </span><span class="n">plan</span><span class="w">         </span><span class="n">LowCardinality</span><span class="p">(</span><span class="k">Nullable</span><span class="p">(</span><span class="n">String</span><span class="p">))</span>
+<span class="p">)</span>
+<span class="n">ENGINE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MergeTree</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="p">(</span><span class="n">_ingested_at</span><span class="p">,</span><span class="w"> </span><span class="n">_row_id</span><span class="p">);</span>
+</code></pre></figure>
+
+<p><code>LowCardinality</code> is not premature optimization here. A CSV with a country or plan column repeats the same few strings millions of times; dictionary encoding is exactly the right representation. Nullable is used only where the source actually had empty values, so &ldquo;missing&rdquo; and &ldquo;zero&rdquo; stay distinguishable.</p>
+<p>Ingestion is batched. Each batch is a single <code>INSERT … FORMAT Native</code> (or JSONEachRow during the first pass), and the job records the row count and byte count per batch. If a batch fails, the retry starts from the last committed offset, not from row zero.</p>
+<h2 id="multi-tenancy-is-a-bug-class-not-a-feature-flag">Multi-tenancy is a bug class, not a feature flag</h2>
+<p>The first version of any multi-tenant system is one shared table with a <code>tenant_id</code> column. That is fine until someone writes a query without the filter. CSVoyant isolates at the table level and keeps the authorization check in one place:</p>
+<ul>
+<li>The API resolves the tenant from the JWT; it never accepts a tenant from the request body.</li>
+<li>The worker re-reads the job and tenant from Postgres before touching ClickHouse.</li>
+<li>Table names are derived from internal IDs and validated, never interpolated from user input.</li>
+<li>Dashboard queries are generated server-side against a known table and column set.</li>
+</ul>
+<p>The frontend does not send SQL. It sends a dashboard spec — chart type, metric, dimension, filters — and the API compiles it against the stored schema. That keeps the query surface small enough to audit.</p>
+<h2 id="observability-is-part-of-the-product">Observability is part of the product</h2>
+<p>A background pipeline has no user watching it. Without traces, &ldquo;it is still processing&rdquo; is indistinguishable from &ldquo;the worker died.&rdquo; CSVoyant exports OpenTelemetry traces, logs, and metrics to Axiom, with the job ID as a span attribute across the API, queue, worker, and ClickHouse insert.</p>
+<p>The three metrics I care about:</p>
+<ul>
+<li><strong>Queue age</strong>, not queue depth. A backlog is fine; an old job is not.</li>
+<li><strong>Inference failure rate</strong> by column type. A sudden rise usually means a new CSV dialect, not a code bug.</li>
+<li><strong>Rows accepted vs rows rejected.</strong> Silent rejection is worse than a visible failure.</li>
+</ul>
+<h2 id="what-i-learned">What I learned</h2>
+<p>Building CSVoyant made three things concrete:</p>
+<ol>
+<li><strong>Inference is a product decision.</strong> The precedence table is the contract. Document it, test it, and show it to the user.</li>
+<li><strong>The generated schema is the interface.</strong> The dashboard, the API, and the storage all depend on it. Version it.</li>
+<li><strong>Durability is a sequence of small promises.</strong> Enqueue, claim, infer, create, insert, mark ready. Each step should be safe to retry.</li>
+</ol>
+<p>The demo is satisfying because it turns a URL into a dashboard. The engineering is satisfying because every step in that transformation is inspectable.</p>
+  </div>
+
+  <footer class="article-footer">
+    <span>Filed under <a href="../../categories/#data">Data</a></span>
+    <a href="../../posts/">← All posts</a>
+  </footer>
+</article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>© 2026 Ahmed Elhady</span>
+      <span>Product Security Engineer · Buguard · Egypt</span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page">
+  <h1>Categories</h1>
+  <p class="lede">Browse posts by category.</p>
+
+  <ul class="category-index">
+    {% for category in categories %}
+    <li>
+      <a href="#{{ category.slug }}">
+        <span>{{ category.name }}</span>
+        <span class="count">{{ category.count }} {% if category.count == 1 %}post{% else %}posts{% endif %}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+
+  {% for category in categories %}
+  <section class="category-section" id="{{ category.slug }}">
+    <h2>{{ category.name }} <span class="count">{{ category.count }}</span></h2>
+    <ul class="category-posts">
+      {% for post in category.posts %}
+      <li>
+        <a href="{{ root }}{{ post.url }}">{{ post.title }}</a>
+        <time datetime="{{ post.date_iso }}">{{ post.date_short }}</time>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</section>
+{% endblock %}

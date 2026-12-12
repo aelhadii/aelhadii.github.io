@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros.html" import post_list %}
+
+{% block content %}
+<section class="home-intro">
+  <h1>{{ site.name }}</h1>
+  <p class="lede">{{ site.role }} at {{ site.company }}. I write about systems, security, and the tools that make software easier to reason about. Based in {{ site.location }}.</p>
+  <p class="home-links">
+    {% for social in site.socials %}
+    <a href="{{ social.url }}">{{ social.label }} <span class="handle">@{{ social.handle }}</span></a>
+    {% endfor %}
+  </p>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Recent posts</h2>
+    <a href="{{ root }}posts/">All posts →</a>
+  </div>
+  {{ post_list(recent, root) }}
+</section>
+{% endblock %}

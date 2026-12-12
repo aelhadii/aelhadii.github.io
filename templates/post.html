@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block content %}
+<article class="article">
+  <header class="article-header">
+    <p class="article-meta">
+      <span>{{ site.name }}</span>
+      <span aria-hidden="true">·</span>
+      <a href="{{ root }}categories/#{{ post.category_slug }}">{{ post.category }}</a>
+      <span aria-hidden="true">·</span>
+      <time datetime="{{ post.date_iso }}">{{ post.date_display }}</time>
+      <span aria-hidden="true">·</span>
+      <span>{{ post.reading }} min read</span>
+    </p>
+    <h1>{{ post.title }}</h1>
+    <p class="lede">{{ post.description }}</p>
+  </header>
+
+  <div class="prose">
+    {{ post.html | safe }}
+  </div>
+
+  <footer class="article-footer">
+    <span>Filed under <a href="{{ root }}categories/#{{ post.category_slug }}">{{ post.category }}</a></span>
+    <a href="{{ root }}posts/">← All posts</a>
+  </footer>
+</article>
+{% endblock %}
