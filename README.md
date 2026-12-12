@@ -1,6 +1,6 @@
 # aelhadii.github.io
 
-The personal site of **Ahmed Elhady**, Product Security Engineer at Buguard. He is the engineer behind **Dark Atlas Brand Protection** and also works on building the wider **Dark Atlas** platform.
+The personal site of **Ahmed Elhady**, Product Security Engineer at Buguard. He built **Dark Atlas Brand Protection** and also works on building the wider **Dark Atlas** platform.
 
 Live: **https://aelhadii.github.io**
 
