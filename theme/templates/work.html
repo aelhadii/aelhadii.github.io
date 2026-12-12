@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="wrap">
+    <p class="eyebrow"><span class="eyebrow-dot"></span>Work</p>
+    <h1>Small tools for<br>large systems.</h1>
+    <p class="page-lede">Selected open-source projects: storage engines you can step through, event pipelines that survive failure, terminal readers, and agent infrastructure. Everything below is public.</p>
+    <div class="page-stats">
+      <span><strong>{{ projects | length }}</strong> selected projects</span>
+      <span><strong>{{ projects | map(attribute='stars') | sum }}</strong> stars</span>
+      <span><a href="https://github.com/aelhady03" target="_blank" rel="noopener noreferrer">More on GitHub ↗</a></span>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="work-grid">
+      {% for project in projects %}
+      <article class="work-card reveal">
+        <div class="work-card-top">
+          <span class="lang"><i class="lang-dot lang-{{ project.language | lower }}"></i>{{ project.language }}</span>
+          <span class="work-year">{{ project.year }}{% if project.stars %} · ★ {{ project.stars }}{% endif %}</span>
+        </div>
+        <h2><a href="{{ project.url }}" target="_blank" rel="noopener noreferrer">{{ project.name }}</a></h2>
+        <p>{{ project.description }}</p>
+        <div class="work-card-foot">
+          <span class="work-tags">{% for tag in project.tags %}{{ tag }}{% if not loop.last %} · {% endif %}{% endfor %}</span>
+          <span class="work-links">
+            {% if project.live %}<a href="{{ project.live }}" target="_blank" rel="noopener noreferrer">Live ↗</a>{% endif %}
+            <a href="{{ project.url }}" target="_blank" rel="noopener noreferrer">Code ↗</a>
+          </span>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="callout">
+      <div>
+        <p class="eyebrow">Also on GitHub</p>
+        <h2>Two accounts, one workshop.</h2>
+        <p>Older experiments, notes and security write-ups live on <a href="https://github.com/aelhady03" target="_blank" rel="noopener noreferrer">@aelhady03</a>. Recent tools and agent work live on <a href="https://github.com/aelhadii" target="_blank" rel="noopener noreferrer">@aelhadii</a>.</p>
+      </div>
+      <a class="btn btn-primary" href="https://github.com/aelhady03" target="_blank" rel="noopener noreferrer">Browse GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</section>
+{% endblock %}

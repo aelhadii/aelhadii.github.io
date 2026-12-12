@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The outbox pattern, end to end — Ahmed Elhady</title>
+  <meta name="description" content="A dual write will eventually lose an event. Here is the small table, the relay loop, and the dedupe key that make a database-to-Kafka pipeline survive its own failures.">
+  <link rel="canonical" href="https://aelhadii.github.io/posts/outbox-pattern-end-to-end/">
+  <meta name="author" content="Ahmed Elhady">
+  <meta name="robots" content="index, follow">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#171614" id="theme-color">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Ahmed Elhady">
+  <meta property="og:title" content="The outbox pattern, end to end — Ahmed Elhady">
+  <meta property="og:description" content="A dual write will eventually lose an event. Here is the small table, the relay loop, and the dedupe key that make a database-to-Kafka pipeline survive its own failures.">
+  <meta property="og:url" content="https://aelhadii.github.io/posts/outbox-pattern-end-to-end/">
+  <meta property="og:image" content="https://aelhadii.github.io/assets/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@uns33nclu3">
+  <meta name="twitter:creator" content="@uns33nclu3">
+  <meta name="twitter:title" content="The outbox pattern, end to end — Ahmed Elhady">
+  <meta name="twitter:description" content="A dual write will eventually lose an event. Here is the small table, the relay loop, and the dedupe key that make a database-to-Kafka pipeline survive its own failures.">
+  <meta name="twitter:image" content="https://aelhadii.github.io/assets/img/og.png">
+
+  <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../assets/img/avatar.jpg">
+  <link rel="alternate" type="application/rss+xml" title="Ahmed Elhady — Writing" href="../../feed.xml">
+  <link rel="preload" href="../../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../assets/fonts/openmono-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=cf89eb5698">
+
+  <script>
+    (function () {
+      document.documentElement.classList.add("js");
+      try {
+        var stored = localStorage.getItem("theme");
+        var theme = stored === "light" || stored === "dark" ? stored : "dark";
+        document.documentElement.dataset.theme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    })();
+  </script>
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"The outbox pattern, end to end","description":"A dual write will eventually lose an event. Here is the small table, the relay loop, and the dedupe key that make a database-to-Kafka pipeline survive its own failures.","datePublished":"2026-11-24","dateModified":"2026-11-24","url":"https://aelhadii.github.io/posts/outbox-pattern-end-to-end/","mainEntityOfPage":"https://aelhadii.github.io/posts/outbox-pattern-end-to-end/","image":"https://aelhadii.github.io/assets/img/og.png","author":{"@type":"Person","name":"Ahmed Elhady","url":"https://aelhadii.github.io","image":"https://aelhadii.github.io/assets/img/avatar.jpg","jobTitle":"Backend Engineer","worksFor":{"@type":"Organization","name":"Buguard"},"address":{"@type":"PostalAddress","addressCountry":"EG"},"sameAs":["https://github.com/aelhady03","https://github.com/aelhadii","https://www.linkedin.com/in/aelhady03/","https://x.com/uns33nclu3"]},"publisher":{"@type":"Person","name":"Ahmed Elhady","url":"https://aelhadii.github.io","image":"https://aelhadii.github.io/assets/img/avatar.jpg","jobTitle":"Backend Engineer","worksFor":{"@type":"Organization","name":"Buguard"},"address":{"@type":"PostalAddress","addressCountry":"EG"},"sameAs":["https://github.com/aelhady03","https://github.com/aelhadii","https://www.linkedin.com/in/aelhady03/","https://x.com/uns33nclu3"]},"keywords":"distributed-systems, kafka, go, databases","articleSection":"distributed-systems","wordCount":1316,"timeRequired":"PT7M","inLanguage":"en"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Writing","item":"https://aelhadii.github.io/writing/"},{"@type":"ListItem","position":2,"name":"The outbox pattern, end to end","item":"https://aelhadii.github.io/posts/outbox-pattern-end-to-end/"}]}</script>
+</head>
+<body data-root="../../" data-page="post" class="page-post">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="grain" aria-hidden="true"></div>
+<div class="reading-progress" data-progress aria-hidden="true"></div>
+  <header class="site-header" data-header>
+    <div class="wrap header-inner">
+      <a class="brand" href="../../" aria-label="Ahmed Elhady — home">
+        <span class="brand-mark" aria-hidden="true"><span>a</span><i></i></span>
+        <span class="brand-name">ahmed<span class="brand-dot">.</span>elhady</span>
+      </a>
+
+      <div class="header-right">
+        <nav class="site-nav" id="site-nav" aria-label="Primary">
+          <a href="../../writing/" class="is-active" aria-current="page">Writing</a>
+          <a href="../../work/" >Work</a>
+          <a href="../../about/" >About</a>
+        </nav>
+
+        <div class="header-actions">
+          <button class="icon-btn search-trigger" type="button" data-search-open aria-label="Search writing" title="Search (⌘K)">
+            <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.6" cy="8.6" r="5.4"/><path d="m12.7 12.7 3.8 3.8"/></svg>
+          </button>
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch colour theme" title="Switch theme">
+            <svg class="icon-sun" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="3.4"/><path d="M10 1.8v1.7M10 16.5v1.7M1.8 10h1.7M16.5 10h1.7M4.2 4.2l1.2 1.2M14.6 14.6l1.2 1.2M15.8 4.2l-1.2 1.2M5.4 14.6l-1.2 1.2"/></svg>
+            <svg class="icon-moon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16.8 12.6A7.1 7.1 0 0 1 7.4 3.2a7.1 7.1 0 1 0 9.4 9.4Z"/></svg>
+          </button>
+          <a class="icon-btn github-link" href="https://github.com/aelhady03" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+            <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M10 1.3a8.8 8.8 0 0 0-2.8 17.2c.4.1.6-.2.6-.5v-1.9c-2.5.5-3-1-3-1-.4-1-1-1.3-1-1.3-.8-.6.1-.6.1-.6.9.1 1.4.9 1.4.9.8 1.4 2.1 1 2.6.8.1-.6.3-1 .6-1.3-2-.2-4.1-1-4.1-4.4 0-1 .3-1.8.9-2.4-.1-.2-.4-1.1.1-2.3 0 0 .8-.2 2.5.9a8.5 8.5 0 0 1 4.5 0c1.7-1.1 2.5-.9 2.5-.9.5 1.2.2 2.1.1 2.3.6.6.9 1.4.9 2.4 0 3.4-2.1 4.2-4.1 4.4.3.3.6.9.6 1.8v2.7c0 .3.2.6.6.5A8.8 8.8 0 0 0 10 1.3Z"/></svg>
+          </a>
+          <button class="icon-btn menu-toggle" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+            <svg class="icon-menu" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+            <svg class="icon-close" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5 5 10 10M15 5 5 15"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+<article class="post">
+  <header class="post-header">
+    <div class="wrap post-header-inner">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="../../writing/">Writing</a>
+        <span aria-hidden="true">/</span>
+        <span>2026</span>
+      </nav>
+      <div class="post-tags">
+<span class="tag">distributed-systems</span><span class="tag">kafka</span><span class="tag">go</span><span class="tag">databases</span>      </div>
+      <h1>The outbox pattern, end to end</h1>
+      <p class="post-dek">A dual write will eventually lose an event. Here is the small table, the relay loop, and the dedupe key that make a database-to-Kafka pipeline survive its own failures.</p>
+      <div class="post-meta">
+        <img src="../../assets/img/avatar.jpg" alt="" width="36" height="36">
+        <span class="post-meta-author">Ahmed Elhady</span>
+        <span class="meta-dot" aria-hidden="true"></span>
+        <time datetime="2026-11-24">Nov 24, 2026</time>
+        <span class="meta-dot" aria-hidden="true"></span>
+        <span>7 min read</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    <div class="post-body">
+      <p>The first version of SumFlow was honest about being a demo. An HTTP request called the adder service, the adder published a Kafka event, and the totalizer consumed it. It worked on my laptop. Then I stopped the broker during a write and watched a request return success while its event disappeared.</p>
+<p>That is the dual-write problem, and it is not really a Kafka problem. It is what happens whenever a single logical change has to touch two systems that do not share a transaction. If the database commits and the publish fails, you lose the event. If the publish succeeds and the database rolls back, you have announced something that never happened. Retrying the publish inside the request only shrinks the window; it does not close it.</p>
+<p>The fix in SumFlow is deliberately boring: write the event to the same database, in the same transaction, and let a separate relay move it to Kafka afterward.</p>
+<h2 id="a-table-is-a-queue-if-you-treat-it-like-one">A table is a queue if you treat it like one</h2>
+<p>The outbox is an ordinary table. Its rows are events waiting to be published. The important part is that the business write and the event insert commit together.</p>
+<figure class="code-block" data-lang="sql">
+  <figcaption class="code-bar">
+    <span class="code-file">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 2.5h4.6L12.5 6v7a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1Z"/><path d="M9 2.8V6h3.2"/></svg>
+      migrations/001_outbox.sql
+    </span>
+    <span class="code-lang">sql</span>
+    <button class="code-copy" type="button" aria-label="Copy code"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg><span>Copy</span></button>
+  </figcaption>
+  <pre class="codehilite"><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">sums</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">id</span><span class="w">          </span><span class="n">uuid</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">  </span><span class="n">a</span><span class="w">           </span><span class="nb">numeric</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">b</span><span class="w">           </span><span class="nb">numeric</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">total</span><span class="w">       </span><span class="nb">numeric</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">created_at</span><span class="w">  </span><span class="n">timestamptz</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">()</span>
+<span class="p">);</span>
+
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">outbox</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">id</span><span class="w">           </span><span class="n">bigserial</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">  </span><span class="n">aggregate_id</span><span class="w"> </span><span class="n">uuid</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">topic</span><span class="w">        </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">payload</span><span class="w">      </span><span class="n">jsonb</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">created_at</span><span class="w">   </span><span class="n">timestamptz</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">(),</span>
+<span class="w">  </span><span class="n">published_at</span><span class="w"> </span><span class="n">timestamptz</span><span class="p">,</span>
+<span class="w">  </span><span class="n">attempts</span><span class="w">     </span><span class="nb">integer</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="mi">0</span>
+<span class="p">);</span>
+
+<span class="c1">-- The relay only ever scans unpublished rows.</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">outbox_unpublished_idx</span>
+<span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">outbox</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">)</span>
+<span class="w">  </span><span class="k">WHERE</span><span class="w"> </span><span class="n">published_at</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="p">;</span>
+
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">processed_events</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">consumer</span><span class="w">   </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">event_id</span><span class="w">   </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">processed_at</span><span class="w"> </span><span class="n">timestamptz</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">(),</span>
+<span class="w">  </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">consumer</span><span class="p">,</span><span class="w"> </span><span class="n">event_id</span><span class="p">)</span>
+<span class="p">);</span>
+</code></pre>
+</figure>
+
+<p>The partial index matters. Without it, the relay&rsquo;s query gets slower as the archive of already-published events grows. With it, Postgres only indexes the backlog — usually a few hundred rows, even after millions of events.</p>
+<p>The write path becomes one transaction:</p>
+<figure class="code-block" data-lang="go">
+  <figcaption class="code-bar">
+    <span class="code-file">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 2.5h4.6L12.5 6v7a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1Z"/><path d="M9 2.8V6h3.2"/></svg>
+      internal/adder/service.go
+    </span>
+    <span class="code-lang">go</span>
+    <button class="code-copy" type="button" aria-label="Copy code"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg><span>Copy</span></button>
+  </figcaption>
+  <pre class="codehilite"><code><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">Add</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="w"> </span><span class="kt">int64</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">int64</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">tx</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">db</span><span class="p">.</span><span class="nx">BeginTx</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="p">)</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="k">defer</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">Rollback</span><span class="p">()</span>
+
+<span class="w">	</span><span class="nx">sum</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">b</span>
+<span class="w">	</span><span class="nx">id</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">New</span><span class="p">()</span>
+
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">ExecContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">`</span>
+<span class="s">		INSERT INTO sums (id, a, b, total) VALUES ($1, $2, $3, $4)`</span><span class="p">,</span>
+<span class="w">		</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">,</span><span class="w"> </span><span class="nx">sum</span><span class="p">,</span>
+<span class="w">	</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+
+<span class="w">	</span><span class="nx">payload</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">json</span><span class="p">.</span><span class="nx">Marshal</span><span class="p">(</span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">any</span><span class="p">{</span>
+<span class="w">		</span><span class="s">"id"</span><span class="p">:</span><span class="w"> </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="s">"a"</span><span class="p">:</span><span class="w"> </span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="s">"b"</span><span class="p">:</span><span class="w"> </span><span class="nx">b</span><span class="p">,</span><span class="w"> </span><span class="s">"total"</span><span class="p">:</span><span class="w"> </span><span class="nx">sum</span><span class="p">,</span>
+<span class="w">	</span><span class="p">})</span>
+
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">ExecContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">`</span>
+<span class="s">		INSERT INTO outbox (aggregate_id, topic, payload)</span>
+<span class="s">		VALUES ($1, 'sums', $2)`</span><span class="p">,</span>
+<span class="w">		</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">payload</span><span class="p">,</span>
+<span class="w">	</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+
+<span class="w">	</span><span class="k">return</span><span class="w"> </span><span class="nx">sum</span><span class="p">,</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">Commit</span><span class="p">()</span>
+<span class="p">}</span>
+</code></pre>
+</figure>
+
+<p>There is no broker call in that function. A request can succeed while Kafka is down, which is exactly the point: the user&rsquo;s write is durable, and delivery becomes an internal obligation rather than a user-visible failure.</p>
+<h2 id="the-relay-claims-publishes-marks">The relay claims, publishes, marks</h2>
+<p>The relay polls the outbox, claims a batch, publishes each event, and marks the rows. The claim uses <code>FOR UPDATE SKIP LOCKED</code> so two relay instances can run safely without publishing the same batch twice.</p>
+<figure class="code-block" data-lang="go">
+  <figcaption class="code-bar">
+    <span class="code-file">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 2.5h4.6L12.5 6v7a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1Z"/><path d="M9 2.8V6h3.2"/></svg>
+      internal/outbox/relay.go
+    </span>
+    <span class="code-lang">go</span>
+    <button class="code-copy" type="button" aria-label="Copy code"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg><span>Copy</span></button>
+  </figcaption>
+  <pre class="codehilite"><code><span class="kd">type</span><span class="w"> </span><span class="nx">Event</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">ID</span><span class="w">      </span><span class="kt">int64</span>
+<span class="w">	</span><span class="nx">Topic</span><span class="w">   </span><span class="kt">string</span>
+<span class="w">	</span><span class="nx">Payload</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span>
+<span class="p">}</span>
+
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">Relay</span><span class="p">)</span><span class="w"> </span><span class="nx">drain</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">tx</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">db</span><span class="p">.</span><span class="nx">BeginTx</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="p">)</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="k">defer</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">Rollback</span><span class="p">()</span>
+
+<span class="w">	</span><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">QueryContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">`</span>
+<span class="s">		SELECT id, topic, payload</span>
+<span class="s">		FROM outbox</span>
+<span class="s">		WHERE published_at IS NULL</span>
+<span class="s">		ORDER BY id</span>
+<span class="s">		LIMIT 100</span>
+<span class="s">		FOR UPDATE SKIP LOCKED`</span><span class="p">)</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+
+<span class="w">	</span><span class="kd">var</span><span class="w"> </span><span class="nx">batch</span><span class="w"> </span><span class="p">[]</span><span class="nx">Event</span>
+<span class="w">	</span><span class="k">for</span><span class="w"> </span><span class="nx">rows</span><span class="p">.</span><span class="nx">Next</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="kd">var</span><span class="w"> </span><span class="nx">event</span><span class="w"> </span><span class="nx">Event</span>
+<span class="w">		</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">rows</span><span class="p">.</span><span class="nx">Scan</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">event</span><span class="p">.</span><span class="nx">ID</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">event</span><span class="p">.</span><span class="nx">Topic</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">event</span><span class="p">.</span><span class="nx">Payload</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">			</span><span class="nx">rows</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
+<span class="w">			</span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">		</span><span class="p">}</span>
+<span class="w">		</span><span class="nx">batch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">append</span><span class="p">(</span><span class="nx">batch</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">)</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">rows</span><span class="p">.</span><span class="nx">Err</span><span class="p">();</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="nx">rows</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="nx">rows</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
+
+<span class="w">	</span><span class="nx">ids</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nb">make</span><span class="p">([]</span><span class="kt">int64</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nx">batch</span><span class="p">))</span>
+<span class="w">	</span><span class="k">for</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="nx">batch</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">producer</span><span class="p">.</span><span class="nx">Publish</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">Topic</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">Payload</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">			</span><span class="k">return</span><span class="w"> </span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Errorf</span><span class="p">(</span><span class="s">"publish %d: %w"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">ID</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="p">)</span>
+<span class="w">		</span><span class="p">}</span>
+<span class="w">		</span><span class="nx">ids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">append</span><span class="p">(</span><span class="nx">ids</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">ID</span><span class="p">)</span>
+<span class="w">	</span><span class="p">}</span>
+
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nx">ids</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">Commit</span><span class="p">()</span>
+<span class="w">	</span><span class="p">}</span>
+
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">ExecContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">`</span>
+<span class="s">		UPDATE outbox</span>
+<span class="s">		SET published_at = now(), attempts = attempts + 1</span>
+<span class="s">		WHERE id = ANY($1)`</span><span class="p">,</span><span class="w"> </span><span class="nx">ids</span><span class="p">,</span>
+<span class="w">	</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+
+<span class="w">	</span><span class="k">return</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">Commit</span><span class="p">()</span>
+<span class="p">}</span>
+</code></pre>
+</figure>
+
+<p>This is <strong>at-least-once</strong>, not exactly-once. If the process crashes after publishing but before committing the update, the batch is published again on restart. That is acceptable because the consumer is idempotent. Claiming otherwise — that a database and a broker can be made exactly-once with a <code>defer</code> — is how systems get mysterious duplicate rows in production.</p>
+<p>One subtlety: holding the transaction open while publishing can hold row locks for as long as the broker takes. For a small relay that is fine. At higher throughput, split the work into a claim step (mark <code>claimed_at</code> with <code>SKIP LOCKED</code>), publish outside the transaction, then mark published. The invariant stays the same; only the lock duration changes.</p>
+<h2 id="idempotency-is-a-primary-key">Idempotency is a primary key</h2>
+<p>The totalizer never trusts that an event arrives once. It records the event ID and updates the running total in the same transaction. If the insert conflicts, the event was already applied, so it acknowledges and moves on.</p>
+<figure class="code-block" data-lang="sql">
+  <figcaption class="code-bar">
+    <span class="code-file">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 2.5h4.6L12.5 6v7a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1Z"/><path d="M9 2.8V6h3.2"/></svg>
+      migrations/002_consumer.sql
+    </span>
+    <span class="code-lang">sql</span>
+    <button class="code-copy" type="button" aria-label="Copy code"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg><span>Copy</span></button>
+  </figcaption>
+  <pre class="codehilite"><code><span class="k">BEGIN</span><span class="p">;</span>
+
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">processed_events</span><span class="w"> </span><span class="p">(</span><span class="n">consumer</span><span class="p">,</span><span class="w"> </span><span class="n">event_id</span><span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">'totalizer'</span><span class="p">,</span><span class="w"> </span><span class="err">$</span><span class="mi">1</span><span class="p">)</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">CONFLICT</span><span class="w"> </span><span class="k">DO</span><span class="w"> </span><span class="k">NOTHING</span><span class="p">;</span>
+
+<span class="c1">-- Only apply the event if the insert above actually inserted.</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">totals</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">$</span><span class="mi">2</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'sums'</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">processed_events</span>
+<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="n">consumer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'totalizer'</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">event_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="err">$</span><span class="mi">1</span>
+<span class="w">  </span><span class="p">);</span>
+
+<span class="k">COMMIT</span><span class="p">;</span>
+</code></pre>
+</figure>
+
+<p>In Go, it is cleaner to check the result of the insert rather than rely on a conditional update:</p>
+<figure class="code-block" data-lang="go">
+  <figcaption class="code-bar">
+    <span class="code-file">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 2.5h4.6L12.5 6v7a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1Z"/><path d="M9 2.8V6h3.2"/></svg>
+      internal/totalizer/consumer.go
+    </span>
+    <span class="code-lang">go</span>
+    <button class="code-copy" type="button" aria-label="Copy code"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg><span>Copy</span></button>
+  </figcaption>
+  <pre class="codehilite"><code><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="w"> </span><span class="o">*</span><span class="nx">Consumer</span><span class="p">)</span><span class="w"> </span><span class="nx">apply</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="w"> </span><span class="nx">Event</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">tx</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">db</span><span class="p">.</span><span class="nx">BeginTx</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="p">)</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="k">defer</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">Rollback</span><span class="p">()</span>
+
+<span class="w">	</span><span class="nx">result</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">ExecContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">`</span>
+<span class="s">		INSERT INTO processed_events (consumer, event_id)</span>
+<span class="s">		VALUES ('totalizer', $1)</span>
+<span class="s">		ON CONFLICT DO NOTHING`</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">ID</span><span class="p">)</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="nx">inserted</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">result</span><span class="p">.</span><span class="nx">RowsAffected</span><span class="p">()</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">inserted</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">Commit</span><span class="p">()</span><span class="w"> </span><span class="c1">// duplicate: already applied</span>
+<span class="w">	</span><span class="p">}</span>
+
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">ExecContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">`</span>
+<span class="s">		UPDATE totals SET total = total + $1 WHERE id = 'sums'`</span><span class="p">,</span>
+<span class="w">		</span><span class="nx">event</span><span class="p">.</span><span class="nx">Total</span><span class="p">,</span>
+<span class="w">	</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">	</span><span class="p">}</span>
+
+<span class="w">	</span><span class="k">return</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">Commit</span><span class="p">()</span>
+<span class="p">}</span>
+</code></pre>
+</figure>
+
+<p>The dedupe table grows forever unless you prune it. A retention window longer than the maximum redelivery window is enough; anything older can be deleted in a background job. The key is to make the window a documented number, not an accident.</p>
+<h2 id="what-the-pipeline-guarantees">What the pipeline guarantees</h2>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Before the outbox</th>
+<th>With the outbox</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Broker down during write</td>
+<td>event lost, request succeeds</td>
+<td>event waits in Postgres</td>
+</tr>
+<tr>
+<td>Relay crashes mid-batch</td>
+<td>—</td>
+<td>batch redelivered</td>
+</tr>
+<tr>
+<td>Duplicate delivery</td>
+<td>double-counted total</td>
+<td>deduped by event ID</td>
+</tr>
+<tr>
+<td>Database commit fails</td>
+<td>event may still be published</td>
+<td>nothing is published</td>
+</tr>
+<tr>
+<td>Relay instances race</td>
+<td>—</td>
+<td><code>SKIP LOCKED</code> partitions the batch</td>
+</tr>
+</tbody>
+</table>
+<p>The cost is latency: the total is eventually consistent, not immediate. For SumFlow that is an explicit design choice. The read endpoint returns the last committed total, and the UI can show a small &ldquo;catching up&rdquo; state. If a product truly needs read-your-writes, the aggregate should be computed from the write database — not patched by making the queue synchronous again.</p>
+<h2 id="make-the-backlog-visible">Make the backlog visible</h2>
+<p>An outbox is a queue, so it needs queue metrics. The most useful one is age, not depth:</p>
+<figure class="code-block" data-lang="sql">
+  <figcaption class="code-bar">
+    <span class="code-file">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 2.5h4.6L12.5 6v7a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1Z"/><path d="M9 2.8V6h3.2"/></svg>
+      queries/outbox_lag.sql
+    </span>
+    <span class="code-lang">sql</span>
+    <button class="code-copy" type="button" aria-label="Copy code"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg><span>Copy</span></button>
+  </figcaption>
+  <pre class="codehilite"><code><span class="k">SELECT</span>
+<span class="w">  </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w">                              </span><span class="k">AS</span><span class="w"> </span><span class="n">pending</span><span class="p">,</span>
+<span class="w">  </span><span class="k">COALESCE</span><span class="p">(</span><span class="k">max</span><span class="p">(</span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">created_at</span><span class="p">),</span><span class="w"> </span><span class="s1">'0'</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">oldest_age</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">outbox</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">published_at</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="p">;</span>
+</code></pre>
+</figure>
+
+<p>In SumFlow this is exported to Prometheus alongside the relay&rsquo;s publish counter and error counter. The Grafana panel that matters is oldest age. Depth can be high during a burst and still healthy; age climbing means the relay is stuck or the broker is refusing writes.</p>
+<p>I like this pattern because it turns a distributed-systems slogan into three concrete artifacts: a table, a loop, and a primary key. The elegance is not in the code. It is in the fact that every failure has an obvious place to wait.</p>
+
+      <div class="post-end">
+        <div class="post-end-tags">
+          <span class="eyebrow">Filed under</span>
+<span class="tag">distributed-systems</span><span class="tag">kafka</span><span class="tag">go</span><span class="tag">databases</span>        </div>
+        <div class="share-row">
+          <span class="share-label">Share</span>
+          <a href="https://x.com/intent/post?text=The%20outbox%20pattern%2C%20end%20to%20end&amp;url=https%3A//aelhadii.github.io/posts/outbox-pattern-end-to-end/" target="_blank" rel="noopener noreferrer" aria-label="Share on X">X</a>
+          <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A//aelhadii.github.io/posts/outbox-pattern-end-to-end/" target="_blank" rel="noopener noreferrer" aria-label="Share on LinkedIn">LinkedIn</a>
+          <button type="button" data-copy-link data-url="https://aelhadii.github.io/posts/outbox-pattern-end-to-end/">Copy link</button>
+        </div>
+      </div>
+
+      <div class="author-card">
+        <img src="../../assets/img/avatar.jpg" alt="Ahmed Elhady's GitHub avatar" width="64" height="64">
+        <div>
+          <p class="eyebrow">Written by</p>
+          <p class="author-name">Ahmed Elhady</p>
+          <p class="author-bio">Backend engineer at Buguard. Writes about storage internals, distributed systems, and developer tooling. Based in Egypt.</p>
+          <div class="author-links">
+            <a href="https://github.com/aelhady03" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <a href="https://www.linkedin.com/in/aelhady03/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <nav class="post-nav" aria-label="More writing">
+        <a class="post-nav-item" href="../../posts/inkwell-designing-calm/">
+          <span class="post-nav-label">← Newer</span>
+          <span class="post-nav-title">Inkwell: designing a calm notes app</span>
+        </a>
+        <a class="post-nav-item is-next" href="../../posts/agent-ladder/">
+          <span class="post-nav-label">Older →</span>
+          <span class="post-nav-title">The agent ladder: loop, chain, network, graph</span>
+        </a>
+      </nav>
+    </div>
+
+    <aside class="post-aside">
+      <div class="toc" data-toc>
+        <p class="toc-title">On this page</p>
+        <ol class="toc-list"><li class="toc-item"><a href="#a-table-is-a-queue-if-you-treat-it-like-one">A table is a queue if you treat it like one</a></li><li class="toc-item"><a href="#the-relay-claims-publishes-marks">The relay claims, publishes, marks</a></li><li class="toc-item"><a href="#idempotency-is-a-primary-key">Idempotency is a primary key</a></li><li class="toc-item"><a href="#what-the-pipeline-guarantees">What the pipeline guarantees</a></li><li class="toc-item"><a href="#make-the-backlog-visible">Make the backlog visible</a></li></ol>
+        <a class="toc-top" href="#main">Back to top ↑</a>
+      </div>
+    </aside>
+  </div>
+</article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-cta">
+          <p class="eyebrow"><span class="eyebrow-dot"></span>Elsewhere</p>
+          <h2>Let’s compare<br>notes.</h2>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/aelhady03" target="_blank" rel="noopener noreferrer">
+            <span class="footer-link-label">GitHub</span>
+            <span class="footer-link-handle">aelhady03</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+          <a href="https://github.com/aelhadii" target="_blank" rel="noopener noreferrer">
+            <span class="footer-link-label">GitHub</span>
+            <span class="footer-link-handle">aelhadii</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+          <a href="https://www.linkedin.com/in/aelhady03/" target="_blank" rel="noopener noreferrer">
+            <span class="footer-link-label">LinkedIn</span>
+            <span class="footer-link-handle">aelhady03</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+          <a href="https://x.com/uns33nclu3" target="_blank" rel="noopener noreferrer">
+            <span class="footer-link-label">X</span>
+            <span class="footer-link-handle">uns33nclu3</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+          <a href="../../feed.xml">
+            <span class="footer-link-label">RSS</span>
+            <span class="footer-link-handle">Subscribe</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 Ahmed Elhady</p>
+        <p class="footer-note">Static site, hand-built. No trackers, no cookies.</p>
+        <p class="footer-meta">
+          <a href="../../colophon/">Colophon</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/aelhadii/aelhadii.github.io" target="_blank" rel="noopener noreferrer">Source</a>
+          <span aria-hidden="true">·</span>
+          <span>Set in Inter &amp; OpenMono</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="search-dialog" id="search-dialog" aria-label="Search writing">
+    <div class="search-panel">
+      <div class="search-field">
+        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.6" cy="8.6" r="5.4"/><path d="m12.7 12.7 3.8 3.8"/></svg>
+        <input type="search" id="search-input" placeholder="Search writing…" autocomplete="off" spellcheck="false" aria-label="Search writing">
+        <kbd>esc</kbd>
+      </div>
+      <div class="search-results" data-search-results>
+        <p class="search-hint">Type to search across every essay and field note.</p>
+      </div>
+      <div class="search-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> to navigate</span>
+        <span><kbd>↵</kbd> to open</span>
+        <span><kbd>⌘</kbd><kbd>K</kbd> anywhere</span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../../assets/js/main.js?v=cf89eb5698" defer></script>
+</body>
+</html>

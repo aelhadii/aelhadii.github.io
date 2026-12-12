@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ahmed Elhady — Backend engineer</title>
+  <meta name="description" content="Ahmed Elhady is a backend engineer at Buguard. Notes on storage engines, distributed systems, developer tooling and the craft of making complex software easier to see.">
+  <link rel="canonical" href="https://aelhadii.github.io/">
+  <meta name="author" content="Ahmed Elhady">
+  <meta name="robots" content="index, follow">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#171614" id="theme-color">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ahmed Elhady">
+  <meta property="og:title" content="Ahmed Elhady — Backend engineer">
+  <meta property="og:description" content="Ahmed Elhady is a backend engineer at Buguard. Notes on storage engines, distributed systems, developer tooling and the craft of making complex software easier to see.">
+  <meta property="og:url" content="https://aelhadii.github.io/">
+  <meta property="og:image" content="https://aelhadii.github.io/assets/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@uns33nclu3">
+  <meta name="twitter:creator" content="@uns33nclu3">
+  <meta name="twitter:title" content="Ahmed Elhady — Backend engineer">
+  <meta name="twitter:description" content="Ahmed Elhady is a backend engineer at Buguard. Notes on storage engines, distributed systems, developer tooling and the craft of making complex software easier to see.">
+  <meta name="twitter:image" content="https://aelhadii.github.io/assets/img/og.png">
+
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/avatar.jpg">
+  <link rel="alternate" type="application/rss+xml" title="Ahmed Elhady — Writing" href="feed.xml">
+  <link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/openmono-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css?v=cf89eb5698">
+
+  <script>
+    (function () {
+      document.documentElement.classList.add("js");
+      try {
+        var stored = localStorage.getItem("theme");
+        var theme = stored === "light" || stored === "dark" ? stored : "dark";
+        document.documentElement.dataset.theme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    })();
+  </script>
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Ahmed Elhady","url":"https://aelhadii.github.io","description":"Ahmed Elhady is a backend engineer at Buguard. Notes on storage engines, distributed systems, developer tooling and the craft of making complex software easier to see.","publisher":{"@type":"Person","name":"Ahmed Elhady","url":"https://aelhadii.github.io","image":"https://aelhadii.github.io/assets/img/avatar.jpg","jobTitle":"Backend Engineer","worksFor":{"@type":"Organization","name":"Buguard"},"address":{"@type":"PostalAddress","addressCountry":"EG"},"sameAs":["https://github.com/aelhady03","https://github.com/aelhadii","https://www.linkedin.com/in/aelhady03/","https://x.com/uns33nclu3"]},"potentialAction":{"@type":"SearchAction","target":"https://aelhadii.github.io/search/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
+</head>
+<body data-root="" data-page="home" class="page-home">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="site-header" data-header>
+    <div class="wrap header-inner">
+      <a class="brand" href="" aria-label="Ahmed Elhady — home">
+        <span class="brand-mark" aria-hidden="true"><span>a</span><i></i></span>
+        <span class="brand-name">ahmed<span class="brand-dot">.</span>elhady</span>
+      </a>
+
+      <div class="header-right">
+        <nav class="site-nav" id="site-nav" aria-label="Primary">
+          <a href="writing/" >Writing</a>
+          <a href="work/" >Work</a>
+          <a href="about/" >About</a>
+        </nav>
+
+        <div class="header-actions">
+          <button class="icon-btn search-trigger" type="button" data-search-open aria-label="Search writing" title="Search (⌘K)">
+            <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.6" cy="8.6" r="5.4"/><path d="m12.7 12.7 3.8 3.8"/></svg>
+          </button>
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch colour theme" title="Switch theme">
+            <svg class="icon-sun" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="3.4"/><path d="M10 1.8v1.7M10 16.5v1.7M1.8 10h1.7M16.5 10h1.7M4.2 4.2l1.2 1.2M14.6 14.6l1.2 1.2M15.8 4.2l-1.2 1.2M5.4 14.6l-1.2 1.2"/></svg>
+            <svg class="icon-moon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16.8 12.6A7.1 7.1 0 0 1 7.4 3.2a7.1 7.1 0 1 0 9.4 9.4Z"/></svg>
+          </button>
+          <a class="icon-btn github-link" href="https://github.com/aelhady03" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+            <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M10 1.3a8.8 8.8 0 0 0-2.8 17.2c.4.1.6-.2.6-.5v-1.9c-2.5.5-3-1-3-1-.4-1-1-1.3-1-1.3-.8-.6.1-.6.1-.6.9.1 1.4.9 1.4.9.8 1.4 2.1 1 2.6.8.1-.6.3-1 .6-1.3-2-.2-4.1-1-4.1-4.4 0-1 .3-1.8.9-2.4-.1-.2-.4-1.1.1-2.3 0 0 .8-.2 2.5.9a8.5 8.5 0 0 1 4.5 0c1.7-1.1 2.5-.9 2.5-.9.5 1.2.2 2.1.1 2.3.6.6.9 1.4.9 2.4 0 3.4-2.1 4.2-4.1 4.4.3.3.6.9.6 1.8v2.7c0 .3.2.6.6.5A8.8 8.8 0 0 0 10 1.3Z"/></svg>
+          </a>
+          <button class="icon-btn menu-toggle" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+            <svg class="icon-menu" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+            <svg class="icon-close" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5 5 10 10M15 5 5 15"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow hero-eyebrow"><span class="eyebrow-dot"></span>Backend engineer · Egypt</p>
+      <h1>Making systems<br><span class="accent-ink">legible</span>, one layer<br>at a time.</h1>
+      <p class="hero-lede">I’m Ahmed Elhady, a backend engineer at Buguard. I write about storage engines, distributed pipelines, and the small tools that make complex software easier to see.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="writing/">
+          Read the writing
+          <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </a>
+        <a class="btn btn-ghost" href="work/">Selected work</a>
+      </div>
+      <div class="hero-socials">
+        <a href="https://github.com/aelhady03" target="_blank" rel="noopener noreferrer">GitHub<span aria-hidden="true">↗</span></a>
+        <a href="https://www.linkedin.com/in/aelhady03/" target="_blank" rel="noopener noreferrer">LinkedIn<span aria-hidden="true">↗</span></a>
+        <a href="https://x.com/uns33nclu3" target="_blank" rel="noopener noreferrer">X<span aria-hidden="true">↗</span></a>
+        <a href="feed.xml">RSS<span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+
+    <aside class="field-note" aria-label="Field notes">
+      <div class="field-note-head">
+        <span>Field notes</span>
+        <span class="field-note-live"><i></i>2026</span>
+      </div>
+      <dl class="field-note-list">
+        <div>
+          <dt>Currently</dt>
+          <dd>Backend engineer<br>at Buguard</dd>
+        </div>
+        <div>
+          <dt>Thinking about</dt>
+          <dd>Storage internals,<br>event-driven systems</dd>
+        </div>
+        <div>
+          <dt>Latest ship</dt>
+          <dd><a href="posts/inkwell-designing-calm/">Inkwell — quiet paper,<br>one warm ember</a></dd>
+        </div>
+      </dl>
+      <div class="field-note-stack" aria-hidden="true">
+        <span>go</span><span>rust</span><span>python</span><span>typescript</span>
+      </div>
+      <div class="field-note-orbit" aria-hidden="true"></div>
+    </aside>
+  </div>
+
+  <div class="wrap">
+    <div class="stack-strip" aria-label="Tools I work with">
+      <span class="stack-label">Daily tools</span>
+      <div class="stack-items">
+        <span>Go</span><span>Rust</span><span>Python</span><span>TypeScript</span><span>PostgreSQL</span><span>Kafka</span><span>ClickHouse</span><span>Kubernetes</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-featured">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow"><span class="index">01</span> Featured essay</p>
+        <h2>From the workshop</h2>
+      </div>
+      <a class="text-link" href="writing/">All writing <span aria-hidden="true">→</span></a>
+    </div>
+
+    <a class="featured-card reveal" href="posts/outbox-pattern-end-to-end/">
+      <div class="featured-copy">
+        <div class="post-tags">
+<span class="tag">distributed-systems</span><span class="tag">kafka</span>        </div>
+        <h3>The outbox pattern, end to end</h3>
+        <p>A dual write will eventually lose an event. Here is the small table, the relay loop, and the dedupe key that make a database-to-Kafka pipeline survive its own failures.</p>
+        <div class="featured-meta">
+          <span>Nov 24, 2026</span>
+          <span class="meta-dot" aria-hidden="true"></span>
+          <span>7 min read</span>
+        </div>
+        <span class="featured-cta">Read the essay
+          <span class="arrow-circle"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+        </span>
+      </div>
+
+      <div class="featured-art" aria-hidden="true">
+        <div class="art-grid"></div>
+        <svg class="pipeline" viewBox="0 0 420 300" fill="none">
+          <defs>
+            <linearGradient id="flow" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" class="flow-stop edge"/>
+              <stop offset="0.5" class="flow-stop core"/>
+              <stop offset="1" class="flow-stop edge"/>
+            </linearGradient>
+          </defs>
+          <rect x="26" y="42" width="108" height="58" rx="8" class="diagram-box"/>
+          <text x="80" y="66" text-anchor="middle" class="diagram-title">API</text>
+          <text x="80" y="83" text-anchor="middle" class="diagram-sub">sum(a, b)</text>
+
+          <rect x="26" y="200" width="108" height="58" rx="8" class="diagram-box"/>
+          <text x="80" y="224" text-anchor="middle" class="diagram-title">Postgres</text>
+          <text x="80" y="241" text-anchor="middle" class="diagram-sub">outbox</text>
+
+          <rect x="180" y="121" width="104" height="58" rx="8" class="diagram-box accent-box"/>
+          <text x="232" y="145" text-anchor="middle" class="diagram-title">Relay</text>
+          <text x="232" y="162" text-anchor="middle" class="diagram-sub">poll → publish</text>
+
+          <rect x="330" y="42" width="72" height="58" rx="8" class="diagram-box"/>
+          <text x="366" y="66" text-anchor="middle" class="diagram-title">Kafka</text>
+          <text x="366" y="83" text-anchor="middle" class="diagram-sub">sums</text>
+
+          <rect x="318" y="200" width="96" height="58" rx="8" class="diagram-box"/>
+          <text x="366" y="224" text-anchor="middle" class="diagram-title">Total</text>
+          <text x="366" y="241" text-anchor="middle" class="diagram-sub">idempotent</text>
+
+          <path d="M134 71h28c10 0 18 8 18 18v20" class="diagram-line"/>
+          <path d="M134 229h28c10 0 18-8 18-18v-20" class="diagram-line"/>
+          <path d="M284 150h18c10 0 18-8 18-18V71h10" class="diagram-line flow-line"/>
+          <path d="M284 150h18c10 0 18 8 18 18v32h-2" class="diagram-line flow-line"/>
+          <circle class="orbit-1" cx="232" cy="150" r="66"/>
+          <circle class="orbit-2" cx="232" cy="150" r="94"/>
+        </svg>
+        <span class="art-label">fig. 01 — transactional outbox</span>
+      </div>
+    </a>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow"><span class="index">02</span> Recent writing</p>
+        <h2>Notes from the terminal</h2>
+      </div>
+      <a class="text-link" href="writing/">Browse all <span aria-hidden="true">→</span></a>
+    </div>
+
+    <div class="post-list">
+      <a class="post-row reveal" href="posts/inkwell-designing-calm/">
+        <time class="post-date" datetime="2026-12-10">Dec 10, 2026</time>
+        <div class="post-main">
+          <h3>Inkwell: designing a calm notes app</h3>
+          <p>One ember accent, five paper tints, and an OpenMono wordmark. Notes on building a quiet iPhone notes app in TSX, and why restraint is a feature.</p>
+        </div>
+        <div class="post-side">
+          <span class="post-reading">5 min</span>
+          <svg class="post-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </div>
+      </a>
+      <a class="post-row reveal" href="posts/agent-ladder/">
+        <time class="post-date" datetime="2026-10-30">Oct 30, 2026</time>
+        <div class="post-main">
+          <h3>The agent ladder: loop, chain, network, graph</h3>
+          <p>Most multi-agent systems are overbuilt. A staged escalation model — add exactly one structural idea at a time, only after a measured failure — keeps agent workflows cheap and debuggable.</p>
+        </div>
+        <div class="post-side">
+          <span class="post-reading">5 min</span>
+          <svg class="post-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </div>
+      </a>
+      <a class="post-row reveal" href="posts/rssf33ds-quiet-reader/">
+        <time class="post-date" datetime="2026-10-18">Oct 18, 2026</time>
+        <div class="post-main">
+          <h3>A quieter way to read engineering blogs</h3>
+          <p>rssf33ds is a terminal reader for 36 backend and systems blogs. The interesting part was not the TUI — it was deciding what to leave out.</p>
+        </div>
+        <div class="post-side">
+          <span class="post-reading">5 min</span>
+          <svg class="post-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </div>
+      </a>
+      <a class="post-row reveal" href="posts/csvoyant-schema-is-the-product/">
+        <time class="post-date" datetime="2026-07-15">Jul 15, 2026</time>
+        <div class="post-main">
+          <h3>CSVoyant: the schema is the product</h3>
+          <p>Point CSVoyant at a CSV URL and it infers a schema, creates a ClickHouse table, ingests the rows, and builds a dashboard. The hard part is deciding what the data means.</p>
+        </div>
+        <div class="post-side">
+          <span class="post-reading">5 min</span>
+          <svg class="post-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow"><span class="index">03</span> Selected work</p>
+        <h2>Things I’ve built</h2>
+      </div>
+      <a class="text-link" href="work/">All projects <span aria-hidden="true">→</span></a>
+    </div>
+
+    <div class="work-grid work-grid-home">
+      <a class="work-card reveal" href="https://github.com/aelhady03/sumflow" target="_blank" rel="noopener noreferrer">
+        <div class="work-card-top">
+          <span class="lang"><i class="lang-dot lang-go"></i>Go</span>
+          <span class="work-year">2026</span>
+        </div>
+        <h3>SumFlow</h3>
+        <p>An event-driven sum pipeline: a gRPC adder, a REST totalizer, Kafka, and a transactional outbox for reliable delivery. Traced end to end with OpenTelemetry.</p>
+        <div class="work-card-foot">
+          <span class="work-tags">distributed-systems · kafka</span>
+          <span class="work-link">Repository <span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+      <a class="work-card reveal" href="https://github.com/aelhady03/visualize-it" target="_blank" rel="noopener noreferrer">
+        <div class="work-card-top">
+          <span class="lang"><i class="lang-dot lang-typescript"></i>TypeScript</span>
+          <span class="work-year">2026</span>
+        </div>
+        <h3>Visualize It</h3>
+        <p>An interactive lab that plays storage-engine internals one step at a time — WAL, memtable, SSTables, bloom filters, compaction — with live amplification counters.</p>
+        <div class="work-card-foot">
+          <span class="work-tags">storage · react</span>
+          <span class="work-link">Repository <span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+      <a class="work-card reveal" href="https://github.com/aelhadii/rssf33ds" target="_blank" rel="noopener noreferrer">
+        <div class="work-card-top">
+          <span class="lang"><i class="lang-dot lang-go"></i>Go</span>
+          <span class="work-year">2026</span>
+        </div>
+        <h3>rssf33ds</h3>
+        <p>A distraction-free terminal reader for 36 backend and systems engineering blogs. Full-text search, clean article extraction, offline cache, Bubble Tea.</p>
+        <div class="work-card-foot">
+          <span class="work-tags">tui · rss</span>
+          <span class="work-link">Repository <span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="section section-about-strip">
+  <div class="wrap">
+    <div class="about-strip reveal">
+      <img class="about-strip-avatar" src="assets/img/avatar.jpg" alt="Ahmed Elhady's GitHub avatar" width="72" height="72">
+      <div class="about-strip-copy">
+        <p class="eyebrow">About</p>
+        <p>Backend engineer at Buguard in Egypt. I spend my time between Go services, storage internals, and developer tools — then write down what I learn.</p>
+      </div>
+      <a class="btn btn-ghost" href="about/">More about me</a>
+    </div>
+  </div>
+</section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-cta">
+          <p class="eyebrow"><span class="eyebrow-dot"></span>Elsewhere</p>
+          <h2>Let’s compare<br>notes.</h2>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/aelhady03" target="_blank" rel="noopener noreferrer">
+            <span class="footer-link-label">GitHub</span>
+            <span class="footer-link-handle">aelhady03</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+          <a href="https://github.com/aelhadii" target="_blank" rel="noopener noreferrer">
+            <span class="footer-link-label">GitHub</span>
+            <span class="footer-link-handle">aelhadii</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+          <a href="https://www.linkedin.com/in/aelhady03/" target="_blank" rel="noopener noreferrer">
+            <span class="footer-link-label">LinkedIn</span>
+            <span class="footer-link-handle">aelhady03</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+          <a href="https://x.com/uns33nclu3" target="_blank" rel="noopener noreferrer">
+            <span class="footer-link-label">X</span>
+            <span class="footer-link-handle">uns33nclu3</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+          <a href="feed.xml">
+            <span class="footer-link-label">RSS</span>
+            <span class="footer-link-handle">Subscribe</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 Ahmed Elhady</p>
+        <p class="footer-note">Static site, hand-built. No trackers, no cookies.</p>
+        <p class="footer-meta">
+          <a href="colophon/">Colophon</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/aelhadii/aelhadii.github.io" target="_blank" rel="noopener noreferrer">Source</a>
+          <span aria-hidden="true">·</span>
+          <span>Set in Inter &amp; OpenMono</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="search-dialog" id="search-dialog" aria-label="Search writing">
+    <div class="search-panel">
+      <div class="search-field">
+        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.6" cy="8.6" r="5.4"/><path d="m12.7 12.7 3.8 3.8"/></svg>
+        <input type="search" id="search-input" placeholder="Search writing…" autocomplete="off" spellcheck="false" aria-label="Search writing">
+        <kbd>esc</kbd>
+      </div>
+      <div class="search-results" data-search-results>
+        <p class="search-hint">Type to search across every essay and field note.</p>
+      </div>
+      <div class="search-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> to navigate</span>
+        <span><kbd>↵</kbd> to open</span>
+        <span><kbd>⌘</kbd><kbd>K</kbd> anywhere</span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="assets/js/main.js?v=cf89eb5698" defer></script>
+</body>
+</html>

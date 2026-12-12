@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-hero page-hero-small">
+  <div class="wrap">
+    <p class="eyebrow"><span class="eyebrow-dot"></span>Search</p>
+    <h1>Find a note.</h1>
+    <p class="page-lede">Search across every essay: titles, descriptions, tags, and full text.</p>
+    <div class="search-page-field">
+      <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.6" cy="8.6" r="5.4"/><path d="m12.7 12.7 3.8 3.8"/></svg>
+      <input type="search" id="search-page-input" placeholder="Try “outbox”, “storage”, “agents”…" autocomplete="off" spellcheck="false" aria-label="Search writing">
+      <button type="button" data-search-open class="search-page-shortcut">⌘K</button>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="search-page-results" data-search-page-results>
+      <div class="post-list">
+        {% for post in posts %}
+        <a class="post-row" href="{{ root }}{{ post.url }}" data-search-post data-title="{{ post.title | lower }}" data-body="{{ (post.description ~ ' ' ~ post.body_text) | lower | truncate(1200, true, '') }}">
+          <time class="post-date" datetime="{{ post.date_iso }}">{{ post.date_display }}</time>
+          <div class="post-main">
+            <h3>{{ post.title }}</h3>
+            <p>{{ post.description }}</p>
+          </div>
+          <div class="post-side">
+            <span class="post-reading">{{ post.reading }} min</span>
+            <svg class="post-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      <p class="empty-state" data-search-empty hidden>No notes match that search. Try a broader word.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://aelhadii.github.io/</loc><lastmod>2026-12-12</lastmod><priority>1.0</priority></url>
+  <url><loc>https://aelhadii.github.io/writing/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://aelhadii.github.io/work/</loc><lastmod>2026-12-12</lastmod><priority>0.8</priority></url>
+  <url><loc>https://aelhadii.github.io/about/</loc><lastmod>2026-12-12</lastmod><priority>0.8</priority></url>
+  <url><loc>https://aelhadii.github.io/colophon/</loc><lastmod>2026-12-12</lastmod><priority>0.4</priority></url>
+  <url><loc>https://aelhadii.github.io/search/</loc><lastmod>2026-12-12</lastmod><priority>0.3</priority></url>
+  <url><loc>https://aelhadii.github.io/posts/inkwell-designing-calm/</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://aelhadii.github.io/posts/outbox-pattern-end-to-end/</loc><lastmod>2026-11-24</lastmod><priority>0.8</priority></url>
+  <url><loc>https://aelhadii.github.io/posts/agent-ladder/</loc><lastmod>2026-10-30</lastmod><priority>0.8</priority></url>
+  <url><loc>https://aelhadii.github.io/posts/rssf33ds-quiet-reader/</loc><lastmod>2026-10-18</lastmod><priority>0.8</priority></url>
+  <url><loc>https://aelhadii.github.io/posts/csvoyant-schema-is-the-product/</loc><lastmod>2026-07-15</lastmod><priority>0.8</priority></url>
+  <url><loc>https://aelhadii.github.io/posts/what-a-storage-engine-knows/</loc><lastmod>2026-02-08</lastmod><priority>0.8</priority></url>
+</urlset>

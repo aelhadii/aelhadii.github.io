@@ -1,0 +1,38 @@
+name: Ahmed Elhady
+short_name: Ahmed
+role: Backend engineer
+company: Buguard
+location: Egypt
+tagline: Making systems legible, one layer at a time.
+description: >-
+  Ahmed Elhady is a backend engineer at Buguard. Notes on storage engines,
+  distributed systems, developer tooling and the craft of making complex
+  software easier to see.
+base_url: https://aelhadii.github.io
+repo_url: https://github.com/aelhadii/aelhadii.github.io
+email: ""
+avatar: assets/img/avatar.jpg
+
+socials:
+  - label: GitHub
+    handle: aelhady03
+    url: https://github.com/aelhady03
+  - label: GitHub
+    handle: aelhadii
+    url: https://github.com/aelhadii
+  - label: LinkedIn
+    handle: aelhady03
+    url: https://www.linkedin.com/in/aelhady03/
+  - label: X
+    handle: uns33nclu3
+    url: https://x.com/uns33nclu3
+
+nav:
+  - label: Writing
+    url: writing/
+  - label: Work
+    url: work/
+  - label: About
+    url: about/
+
+footer_note: Static site, hand-built. No trackers, no cookies.

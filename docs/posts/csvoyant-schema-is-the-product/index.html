@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSVoyant: the schema is the product — Ahmed Elhady</title>
+  <meta name="description" content="Point CSVoyant at a CSV URL and it infers a schema, creates a ClickHouse table, ingests the rows, and builds a dashboard. The hard part is deciding what the data means.">
+  <link rel="canonical" href="https://aelhadii.github.io/posts/csvoyant-schema-is-the-product/">
+  <meta name="author" content="Ahmed Elhady">
+  <meta name="robots" content="index, follow">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#171614" id="theme-color">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Ahmed Elhady">
+  <meta property="og:title" content="CSVoyant: the schema is the product — Ahmed Elhady">
+  <meta property="og:description" content="Point CSVoyant at a CSV URL and it infers a schema, creates a ClickHouse table, ingests the rows, and builds a dashboard. The hard part is deciding what the data means.">
+  <meta property="og:url" content="https://aelhadii.github.io/posts/csvoyant-schema-is-the-product/">
+  <meta property="og:image" content="https://aelhadii.github.io/assets/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@uns33nclu3">
+  <meta name="twitter:creator" content="@uns33nclu3">
+  <meta name="twitter:title" content="CSVoyant: the schema is the product — Ahmed Elhady">
+  <meta name="twitter:description" content="Point CSVoyant at a CSV URL and it infers a schema, creates a ClickHouse table, ingests the rows, and builds a dashboard. The hard part is deciding what the data means.">
+  <meta name="twitter:image" content="https://aelhadii.github.io/assets/img/og.png">
+
+  <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../assets/img/avatar.jpg">
+  <link rel="alternate" type="application/rss+xml" title="Ahmed Elhady — Writing" href="../../feed.xml">
+  <link rel="preload" href="../../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../assets/fonts/openmono-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=cf89eb5698">
+
+  <script>
+    (function () {
+      document.documentElement.classList.add("js");
+      try {
+        var stored = localStorage.getItem("theme");
+        var theme = stored === "light" || stored === "dark" ? stored : "dark";
+        document.documentElement.dataset.theme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    })();
+  </script>
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"CSVoyant: the schema is the product","description":"Point CSVoyant at a CSV URL and it infers a schema, creates a ClickHouse table, ingests the rows, and builds a dashboard. The hard part is deciding what the data means.","datePublished":"2026-07-15","dateModified":"2026-07-15","url":"https://aelhadii.github.io/posts/csvoyant-schema-is-the-product/","mainEntityOfPage":"https://aelhadii.github.io/posts/csvoyant-schema-is-the-product/","image":"https://aelhadii.github.io/assets/img/og.png","author":{"@type":"Person","name":"Ahmed Elhady","url":"https://aelhadii.github.io","image":"https://aelhadii.github.io/assets/img/avatar.jpg","jobTitle":"Backend Engineer","worksFor":{"@type":"Organization","name":"Buguard"},"address":{"@type":"PostalAddress","addressCountry":"EG"},"sameAs":["https://github.com/aelhady03","https://github.com/aelhadii","https://www.linkedin.com/in/aelhady03/","https://x.com/uns33nclu3"]},"publisher":{"@type":"Person","name":"Ahmed Elhady","url":"https://aelhadii.github.io","image":"https://aelhadii.github.io/assets/img/avatar.jpg","jobTitle":"Backend Engineer","worksFor":{"@type":"Organization","name":"Buguard"},"address":{"@type":"PostalAddress","addressCountry":"EG"},"sameAs":["https://github.com/aelhady03","https://github.com/aelhadii","https://www.linkedin.com/in/aelhady03/","https://x.com/uns33nclu3"]},"keywords":"rust, clickhouse, data","articleSection":"rust","wordCount":1039,"timeRequired":"PT5M","inLanguage":"en"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Writing","item":"https://aelhadii.github.io/writing/"},{"@type":"ListItem","position":2,"name":"CSVoyant: the schema is the product","item":"https://aelhadii.github.io/posts/csvoyant-schema-is-the-product/"}]}</script>
+</head>
+<body data-root="../../" data-page="post" class="page-post">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="grain" aria-hidden="true"></div>
+<div class="reading-progress" data-progress aria-hidden="true"></div>
+  <header class="site-header" data-header>
+    <div class="wrap header-inner">
+      <a class="brand" href="../../" aria-label="Ahmed Elhady — home">
+        <span class="brand-mark" aria-hidden="true"><span>a</span><i></i></span>
+        <span class="brand-name">ahmed<span class="brand-dot">.</span>elhady</span>
+      </a>
+
+      <div class="header-right">
+        <nav class="site-nav" id="site-nav" aria-label="Primary">
+          <a href="../../writing/" class="is-active" aria-current="page">Writing</a>
+          <a href="../../work/" >Work</a>
+          <a href="../../about/" >About</a>
+        </nav>
+
+        <div class="header-actions">
+          <button class="icon-btn search-trigger" type="button" data-search-open aria-label="Search writing" title="Search (⌘K)">
+            <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.6" cy="8.6" r="5.4"/><path d="m12.7 12.7 3.8 3.8"/></svg>
+          </button>
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch colour theme" title="Switch theme">
+            <svg class="icon-sun" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="3.4"/><path d="M10 1.8v1.7M10 16.5v1.7M1.8 10h1.7M16.5 10h1.7M4.2 4.2l1.2 1.2M14.6 14.6l1.2 1.2M15.8 4.2l-1.2 1.2M5.4 14.6l-1.2 1.2"/></svg>
+            <svg class="icon-moon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16.8 12.6A7.1 7.1 0 0 1 7.4 3.2a7.1 7.1 0 1 0 9.4 9.4Z"/></svg>
+          </button>
+          <a class="icon-btn github-link" href="https://github.com/aelhady03" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+            <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M10 1.3a8.8 8.8 0 0 0-2.8 17.2c.4.1.6-.2.6-.5v-1.9c-2.5.5-3-1-3-1-.4-1-1-1.3-1-1.3-.8-.6.1-.6.1-.6.9.1 1.4.9 1.4.9.8 1.4 2.1 1 2.6.8.1-.6.3-1 .6-1.3-2-.2-4.1-1-4.1-4.4 0-1 .3-1.8.9-2.4-.1-.2-.4-1.1.1-2.3 0 0 .8-.2 2.5.9a8.5 8.5 0 0 1 4.5 0c1.7-1.1 2.5-.9 2.5-.9.5 1.2.2 2.1.1 2.3.6.6.9 1.4.9 2.4 0 3.4-2.1 4.2-4.1 4.4.3.3.6.9.6 1.8v2.7c0 .3.2.6.6.5A8.8 8.8 0 0 0 10 1.3Z"/></svg>
+          </a>
+          <button class="icon-btn menu-toggle" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+            <svg class="icon-menu" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+            <svg class="icon-close" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5 5 10 10M15 5 5 15"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+<article class="post">
+  <header class="post-header">
+    <div class="wrap post-header-inner">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="../../writing/">Writing</a>
+        <span aria-hidden="true">/</span>
+        <span>2026</span>
+      </nav>
+      <div class="post-tags">
+<span class="tag">rust</span><span class="tag">clickhouse</span><span class="tag">data</span>      </div>
+      <h1>CSVoyant: the schema is the product</h1>
+      <p class="post-dek">Point CSVoyant at a CSV URL and it infers a schema, creates a ClickHouse table, ingests the rows, and builds a dashboard. The hard part is deciding what the data means.</p>
+      <div class="post-meta">
+        <img src="../../assets/img/avatar.jpg" alt="" width="36" height="36">
+        <span class="post-meta-author">Ahmed Elhady</span>
+        <span class="meta-dot" aria-hidden="true"></span>
+        <time datetime="2026-07-15">Jul 15, 2026</time>
+        <span class="meta-dot" aria-hidden="true"></span>
+        <span>5 min read</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    <div class="post-body">
+      <p>A CSV file is a promise that every row has the same shape, made by someone who has not checked. Dates come in three formats, numbers carry currency symbols, empty strings mean both zero and unknown, and the header row might be metadata. &ldquo;Just load it&rdquo; is a much harder request than it sounds.</p>
+<p><a href="https://github.com/aelhadii/csvoyant" rel="noopener noreferrer">CSVoyant</a> takes a URL to a CSV, streams it through a worker, infers a schema, writes it into ClickHouse, and renders an interactive dashboard from the result. It is multi-tenant, JWT-authenticated, and observable end to end. The architectural lesson is simple: in a data product, the schema is the product.</p>
+<h2 id="the-pipeline">The pipeline</h2>
+<figure class="code-block" data-lang="text">
+  <figcaption class="code-bar">
+    <span class="code-file">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 2.5h4.6L12.5 6v7a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1Z"/><path d="M9 2.8V6h3.2"/></svg>
+      snippet
+    </span>
+    <span class="code-lang">text</span>
+    <button class="code-copy" type="button" aria-label="Copy code"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg><span>Copy</span></button>
+  </figcaption>
+  <pre class="codehilite"><code>POST /datasets { url }
+        │
+        ▼
+  API (Rust + Axum) ──► Postgres: job row (queued)
+        │
+        ▼
+   RabbitMQ ──► Worker (Rust)
+                   │  stream CSV from URL
+                   │  sample → infer types
+                   │  CREATE TABLE in ClickHouse
+                   │  batched INSERT
+                   ▼
+              Postgres: job ready + dashboard spec
+                   │
+                   ▼
+          Next.js: auto-generated dashboard
+</code></pre>
+</figure>
+
+<p>Every hop is durable. The API does not fetch the file; it enqueues a job and returns an ID. The worker owns the network call, the inference, and the insert. If the worker crashes, RabbitMQ redelivers; the job state machine decides whether to retry, fail, or resume.</p>
+<p>The message is deliberately small and versioned:</p>
+<figure class="code-block" data-lang="json">
+  <figcaption class="code-bar">
+    <span class="code-file">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 2.5h4.6L12.5 6v7a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1Z"/><path d="M9 2.8V6h3.2"/></svg>
+      contracts/ingest-job.json
+    </span>
+    <span class="code-lang">json</span>
+    <button class="code-copy" type="button" aria-label="Copy code"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg><span>Copy</span></button>
+  </figcaption>
+  <pre class="codehilite"><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"job_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"01J8Z6Q4T7V9K2M3N5P6R7S8T9"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"tenant_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"t_8f2c1a"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"source_url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://example.com/events-2026-07.csv"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"dataset_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ds_4b91e0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"attempt"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"requested_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-07-15T09:14:03Z"</span>
+<span class="p">}</span>
+</code></pre>
+</figure>
+
+<p>The worker never trusts <code>dataset_id</code> from the message for authorization. It reloads the job and tenant from Postgres. A queue message is an instruction to do work, not a source of truth about who is allowed to do it.</p>
+<h2 id="inference-is-a-set-of-defensible-defaults">Inference is a set of defensible defaults</h2>
+<p>A schema inference engine cannot be correct in the abstract. It can only be predictable. CSVoyant samples rows, scores each candidate type, and applies a fixed precedence.</p>
+<table>
+<thead>
+<tr>
+<th>Observed values</th>
+<th>Inferred type</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>true</code>, <code>false</code>, <code>0</code>, <code>1</code></td>
+<td><code>Bool</code></td>
+<td>only if the whole column matches</td>
+</tr>
+<tr>
+<td><code>42</code>, <code>-7</code>, <code>1_000</code></td>
+<td><code>Int64</code></td>
+<td>strip grouping separators first</td>
+</tr>
+<tr>
+<td><code>3.14</code>, <code>1e6</code></td>
+<td><code>Float64</code></td>
+<td>integers that overflow Int64 fall here</td>
+</tr>
+<tr>
+<td><code>2026-07-15</code>, ISO-8601</td>
+<td><code>DateTime64(3)</code></td>
+<td>parse only with an explicit layout list</td>
+</tr>
+<tr>
+<td>everything else</td>
+<td><code>String</code></td>
+<td>the safe default, never lossy</td>
+</tr>
+</tbody>
+</table>
+<p>The precedence is intentional. A column of <code>00123</code> is not an integer; it is a string that happens to contain digits. Leading zeros are data, and casting them away is a silent corruption. The same applies to phone numbers and postal codes.</p>
+<figure class="code-block" data-lang="rust">
+  <figcaption class="code-bar">
+    <span class="code-file">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 2.5h4.6L12.5 6v7a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1Z"/><path d="M9 2.8V6h3.2"/></svg>
+      worker/src/infer.rs
+    </span>
+    <span class="code-lang">rust</span>
+    <button class="code-copy" type="button" aria-label="Copy code"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg><span>Copy</span></button>
+  </figcaption>
+  <pre class="codehilite"><code><span class="cp">#[derive(Debug, Clone, Copy, PartialEq)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="nc">ColumnType</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Bool</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Int64</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Float64</span><span class="p">,</span>
+<span class="w">    </span><span class="n">DateTime</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Text</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">infer</span><span class="p">(</span><span class="n">values</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="p">[</span><span class="o">&amp;</span><span class="kt">str</span><span class="p">])</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">ColumnType</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">non_empty</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;&amp;</span><span class="kt">str</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">values</span>
+<span class="w">        </span><span class="p">.</span><span class="n">iter</span><span class="p">()</span>
+<span class="w">        </span><span class="p">.</span><span class="n">copied</span><span class="p">()</span>
+<span class="w">        </span><span class="p">.</span><span class="n">filter</span><span class="p">(</span><span class="o">|</span><span class="n">v</span><span class="o">|</span><span class="w"> </span><span class="o">!</span><span class="n">v</span><span class="p">.</span><span class="n">trim</span><span class="p">().</span><span class="n">is_empty</span><span class="p">())</span>
+<span class="w">        </span><span class="p">.</span><span class="n">collect</span><span class="p">();</span>
+
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">non_empty</span><span class="p">.</span><span class="n">is_empty</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ColumnType</span><span class="p">::</span><span class="n">Text</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">non_empty</span><span class="p">.</span><span class="n">iter</span><span class="p">().</span><span class="n">all</span><span class="p">(</span><span class="o">|</span><span class="n">v</span><span class="o">|</span><span class="w"> </span><span class="n">is_bool</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ColumnType</span><span class="p">::</span><span class="n">Bool</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">non_empty</span><span class="p">.</span><span class="n">iter</span><span class="p">().</span><span class="n">all</span><span class="p">(</span><span class="o">|</span><span class="n">v</span><span class="o">|</span><span class="w"> </span><span class="n">is_int</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ColumnType</span><span class="p">::</span><span class="n">Int64</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">non_empty</span><span class="p">.</span><span class="n">iter</span><span class="p">().</span><span class="n">all</span><span class="p">(</span><span class="o">|</span><span class="n">v</span><span class="o">|</span><span class="w"> </span><span class="n">is_float</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ColumnType</span><span class="p">::</span><span class="n">Float64</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">non_empty</span><span class="p">.</span><span class="n">iter</span><span class="p">().</span><span class="n">all</span><span class="p">(</span><span class="o">|</span><span class="n">v</span><span class="o">|</span><span class="w"> </span><span class="n">is_datetime</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ColumnType</span><span class="p">::</span><span class="n">DateTime</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">ColumnType</span><span class="p">::</span><span class="n">Text</span>
+<span class="p">}</span>
+</code></pre>
+</figure>
+
+<p>Two guardrails keep this honest. The first is a <strong>sample floor</strong>: inference reads enough rows to see a late type conflict, not just the first ten. The second is a <strong>visible report</strong>: the dashboard shows which columns were inferred, which values failed, and how many rows were coerced. Silent coercion is how a dashboard becomes fiction.</p>
+<h2 id="the-table-is-generated-the-identifier-is-not">The table is generated, the identifier is not</h2>
+<p>ClickHouse DDL cannot parameterize table names. That makes identifier handling a security boundary, not a formatting detail. The tenant and dataset IDs are validated against an allowlist pattern, and the final identifier is quoted.</p>
+<figure class="code-block" data-lang="sql">
+  <figcaption class="code-bar">
+    <span class="code-file">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 2.5h4.6L12.5 6v7a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1Z"/><path d="M9 2.8V6h3.2"/></svg>
+      clickhouse/dataset.sql
+    </span>
+    <span class="code-lang">sql</span>
+    <button class="code-copy" type="button" aria-label="Copy code"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg><span>Copy</span></button>
+  </figcaption>
+  <pre class="codehilite"><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="ss">"ds__8f2c1a__4b91e0"</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">_row_id</span><span class="w">      </span><span class="n">UInt64</span><span class="p">,</span>
+<span class="w">  </span><span class="n">_ingested_at</span><span class="w"> </span><span class="n">DateTime64</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="s1">'UTC'</span><span class="p">),</span>
+<span class="w">  </span><span class="n">event_time</span><span class="w">   </span><span class="k">Nullable</span><span class="p">(</span><span class="n">DateTime64</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="s1">'UTC'</span><span class="p">)),</span>
+<span class="w">  </span><span class="n">country</span><span class="w">      </span><span class="n">LowCardinality</span><span class="p">(</span><span class="k">Nullable</span><span class="p">(</span><span class="n">String</span><span class="p">)),</span>
+<span class="w">  </span><span class="n">revenue</span><span class="w">      </span><span class="k">Nullable</span><span class="p">(</span><span class="n">Float64</span><span class="p">),</span>
+<span class="w">  </span><span class="n">plan</span><span class="w">         </span><span class="n">LowCardinality</span><span class="p">(</span><span class="k">Nullable</span><span class="p">(</span><span class="n">String</span><span class="p">))</span>
+<span class="p">)</span>
+<span class="n">ENGINE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MergeTree</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="p">(</span><span class="n">_ingested_at</span><span class="p">,</span><span class="w"> </span><span class="n">_row_id</span><span class="p">);</span>
+</code></pre>
+</figure>
+
+<p><code>LowCardinality</code> is not premature optimization here. A CSV with a country or plan column repeats the same few strings millions of times; dictionary encoding is exactly the right representation. Nullable is used only where the source actually had empty values, so &ldquo;missing&rdquo; and &ldquo;zero&rdquo; stay distinguishable.</p>
+<p>Ingestion is batched. Each batch is a single <code>INSERT … FORMAT Native</code> (or JSONEachRow during the first pass), and the job records the row count and byte count per batch. If a batch fails, the retry starts from the last committed offset, not from row zero.</p>
+<h2 id="multi-tenancy-is-a-bug-class-not-a-feature-flag">Multi-tenancy is a bug class, not a feature flag</h2>
+<p>The first version of any multi-tenant system is one shared table with a <code>tenant_id</code> column. That is fine until someone writes a query without the filter. CSVoyant isolates at the table level and keeps the authorization check in one place:</p>
+<ul>
+<li>The API resolves the tenant from the JWT; it never accepts a tenant from the request body.</li>
+<li>The worker re-reads the job and tenant from Postgres before touching ClickHouse.</li>
+<li>Table names are derived from internal IDs and validated, never interpolated from user input.</li>
+<li>Dashboard queries are generated server-side against a known table and column set.</li>
+</ul>
+<p>The frontend does not send SQL. It sends a dashboard spec — chart type, metric, dimension, filters — and the API compiles it against the stored schema. That keeps the query surface small enough to audit.</p>
+<h2 id="observability-is-part-of-the-product">Observability is part of the product</h2>
+<p>A background pipeline has no user watching it. Without traces, &ldquo;it is still processing&rdquo; is indistinguishable from &ldquo;the worker died.&rdquo; CSVoyant exports OpenTelemetry traces, logs, and metrics to Axiom, with the job ID as a span attribute across the API, queue, worker, and ClickHouse insert.</p>
+<p>The three metrics I care about:</p>
+<ul>
+<li><strong>Queue age</strong>, not queue depth. A backlog is fine; an old job is not.</li>
+<li><strong>Inference failure rate</strong> by column type. A sudden rise usually means a new CSV dialect, not a code bug.</li>
+<li><strong>Rows accepted vs rows rejected.</strong> Silent rejection is worse than a visible failure.</li>
+</ul>
+<h2 id="what-i-learned">What I learned</h2>
+<p>Building CSVoyant made three things concrete:</p>
+<ol>
+<li><strong>Inference is a product decision.</strong> The precedence table is the contract. Document it, test it, and show it to the user.</li>
+<li><strong>The generated schema is the interface.</strong> The dashboard, the API, and the storage all depend on it. Version it.</li>
+<li><strong>Durability is a sequence of small promises.</strong> Enqueue, claim, infer, create, insert, mark ready. Each step should be safe to retry.</li>
+</ol>
+<p>The demo is satisfying because it turns a URL into a dashboard. The engineering is satisfying because every step in that transformation is inspectable.</p>
+
+      <div class="post-end">
+        <div class="post-end-tags">
+          <span class="eyebrow">Filed under</span>
+<span class="tag">rust</span><span class="tag">clickhouse</span><span class="tag">data</span>        </div>
+        <div class="share-row">
+          <span class="share-label">Share</span>
+          <a href="https://x.com/intent/post?text=CSVoyant%3A%20the%20schema%20is%20the%20product&amp;url=https%3A//aelhadii.github.io/posts/csvoyant-schema-is-the-product/" target="_blank" rel="noopener noreferrer" aria-label="Share on X">X</a>
+          <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A//aelhadii.github.io/posts/csvoyant-schema-is-the-product/" target="_blank" rel="noopener noreferrer" aria-label="Share on LinkedIn">LinkedIn</a>
+          <button type="button" data-copy-link data-url="https://aelhadii.github.io/posts/csvoyant-schema-is-the-product/">Copy link</button>
+        </div>
+      </div>
+
+      <div class="author-card">
+        <img src="../../assets/img/avatar.jpg" alt="Ahmed Elhady's GitHub avatar" width="64" height="64">
+        <div>
+          <p class="eyebrow">Written by</p>
+          <p class="author-name">Ahmed Elhady</p>
+          <p class="author-bio">Backend engineer at Buguard. Writes about storage internals, distributed systems, and developer tooling. Based in Egypt.</p>
+          <div class="author-links">
+            <a href="https://github.com/aelhady03" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <a href="https://www.linkedin.com/in/aelhady03/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <nav class="post-nav" aria-label="More writing">
+        <a class="post-nav-item" href="../../posts/rssf33ds-quiet-reader/">
+          <span class="post-nav-label">← Newer</span>
+          <span class="post-nav-title">A quieter way to read engineering blogs</span>
+        </a>
+        <a class="post-nav-item is-next" href="../../posts/what-a-storage-engine-knows/">
+          <span class="post-nav-label">Older →</span>
+          <span class="post-nav-title">What a storage engine knows that your application doesn&#39;t</span>
+        </a>
+      </nav>
+    </div>
+
+    <aside class="post-aside">
+      <div class="toc" data-toc>
+        <p class="toc-title">On this page</p>
+        <ol class="toc-list"><li class="toc-item"><a href="#the-pipeline">The pipeline</a></li><li class="toc-item"><a href="#inference-is-a-set-of-defensible-defaults">Inference is a set of defensible defaults</a></li><li class="toc-item"><a href="#the-table-is-generated-the-identifier-is-not">The table is generated, the identifier is not</a></li><li class="toc-item"><a href="#multi-tenancy-is-a-bug-class-not-a-feature-flag">Multi-tenancy is a bug class, not a feature flag</a></li><li class="toc-item"><a href="#observability-is-part-of-the-product">Observability is part of the product</a></li><li class="toc-item"><a href="#what-i-learned">What I learned</a></li></ol>
+        <a class="toc-top" href="#main">Back to top ↑</a>
+      </div>
+    </aside>
+  </div>
+</article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-cta">
+          <p class="eyebrow"><span class="eyebrow-dot"></span>Elsewhere</p>
+          <h2>Let’s compare<br>notes.</h2>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/aelhady03" target="_blank" rel="noopener noreferrer">
+            <span class="footer-link-label">GitHub</span>
+            <span class="footer-link-handle">aelhady03</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+          <a href="https://github.com/aelhadii" target="_blank" rel="noopener noreferrer">
+            <span class="footer-link-label">GitHub</span>
+            <span class="footer-link-handle">aelhadii</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+          <a href="https://www.linkedin.com/in/aelhady03/" target="_blank" rel="noopener noreferrer">
+            <span class="footer-link-label">LinkedIn</span>
+            <span class="footer-link-handle">aelhady03</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+          <a href="https://x.com/uns33nclu3" target="_blank" rel="noopener noreferrer">
+            <span class="footer-link-label">X</span>
+            <span class="footer-link-handle">uns33nclu3</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+          <a href="../../feed.xml">
+            <span class="footer-link-label">RSS</span>
+            <span class="footer-link-handle">Subscribe</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12 12 4M6 4h6v6"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 Ahmed Elhady</p>
+        <p class="footer-note">Static site, hand-built. No trackers, no cookies.</p>
+        <p class="footer-meta">
+          <a href="../../colophon/">Colophon</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/aelhadii/aelhadii.github.io" target="_blank" rel="noopener noreferrer">Source</a>
+          <span aria-hidden="true">·</span>
+          <span>Set in Inter &amp; OpenMono</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="search-dialog" id="search-dialog" aria-label="Search writing">
+    <div class="search-panel">
+      <div class="search-field">
+        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.6" cy="8.6" r="5.4"/><path d="m12.7 12.7 3.8 3.8"/></svg>
+        <input type="search" id="search-input" placeholder="Search writing…" autocomplete="off" spellcheck="false" aria-label="Search writing">
+        <kbd>esc</kbd>
+      </div>
+      <div class="search-results" data-search-results>
+        <p class="search-hint">Type to search across every essay and field note.</p>
+      </div>
+      <div class="search-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> to navigate</span>
+        <span><kbd>↵</kbd> to open</span>
+        <span><kbd>⌘</kbd><kbd>K</kbd> anywhere</span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../../assets/js/main.js?v=cf89eb5698" defer></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+- name: SumFlow
+  description: "An event-driven sum pipeline: a gRPC adder, a REST totalizer, Kafka, and a transactional outbox for reliable delivery. Traced end to end with OpenTelemetry."
+  language: Go
+  year: 2026
+  stars: 1
+  url: https://github.com/aelhady03/sumflow
+  tags: [distributed-systems, kafka, grpc, outbox]
+
+- name: Visualize It
+  description: "An interactive lab that plays storage-engine internals one step at a time — WAL, memtable, SSTables, bloom filters, compaction — with live amplification counters."
+  language: TypeScript
+  year: 2026
+  stars: 0
+  url: https://github.com/aelhady03/visualize-it
+  live: https://aelhady03.github.io/visualize-it/
+  tags: [storage, react, visualization]
+
+- name: rssf33ds
+  description: "A distraction-free terminal reader for 36 backend and systems engineering blogs. Full-text search, clean article extraction, offline cache, Bubble Tea."
+  language: Go
+  year: 2026
+  stars: 0
+  url: https://github.com/aelhadii/rssf33ds
+  tags: [tui, rss, go]
+
+- name: Staged Agents
+  description: "A Claude Code skill for reliable multi-agent work. Starts at the cheapest stage — loop, chain, network, graph — and climbs only when a measured failure justifies it."
+  language: Shell
+  year: 2026
+  stars: 21
+  url: https://github.com/aelhadii/staged-agents
+  tags: [agents, tooling, claude]
+
+- name: CSVoyant
+  description: "Submit a URL to a CSV; a worker infers the schema, streams it into ClickHouse, and the platform renders an auto-generated, interactive dashboard. Multi-tenant Rust."
+  language: Rust
+  year: 2026
+  stars: 0
+  url: https://github.com/aelhadii/csvoyant
+  tags: [rust, clickhouse, nextjs]
+
+- name: Inkwell
+  description: "A calm, offline notes app for iPhone. TSX compiled to native UIKit through nsh, with warm paper surfaces, one ember accent, autosave, and an OpenMono wordmark."
+  language: TypeScript
+  year: 2026
+  stars: 0
+  url: https://github.com/aelhadii/inkwell
+  tags: [ios, design, nsh]
+
+- name: SLSSE
+  description: "A tiny log-structured storage engine in Go, built to understand Bitcask-style key-value storage from the append-only log up."
+  language: Go
+  year: 2026
+  stars: 0
+  url: https://github.com/aelhady03/slsse
+  tags: [storage, go]
+
+- name: gh-term
+  description: "A high-performance GitHub issues and pull-requests TUI built with Bun, Ink and Drizzle — type-safe with Zod, backed by Redis, shipped with Docker."
+  language: TypeScript
+  year: 2026
+  stars: 0
+  url: https://github.com/aelhady03/gh-term
+  tags: [tui, bun, github]
+
+- name: mini-rag
+  description: "A deliberately small retrieval-augmented generation service for understanding the internals — chunking, embeddings, retrieval, context, answer."
+  language: Python
+  year: 2026
+  stars: 0
+  url: https://github.com/aelhady03/mini-rag
+  tags: [rag, fastapi, python]
+
+- name: spec-loop
+  description: "A spec-driven development loop: grill a story for gaps, spec it, plan it, split it into PR-sized tasks, then build and review adversarially."
+  language: Shell
+  year: 2026
+  stars: 0
+  url: https://github.com/aelhady03/spec-loop
+  tags: [agents, sdlc, skills]
