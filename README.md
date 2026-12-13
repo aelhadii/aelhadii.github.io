@@ -12,7 +12,7 @@ A minimal white site with four sections:
 - **Categories**: posts grouped by topic.
 - **Six essays** on distributed systems, storage, agents, tooling, data, and design.
 
-No JavaScript, no dark mode, no analytics, no external requests.
+No site JavaScript, no dark mode, no analytics. Post pages load the giscus widget for comments.
 
 ## Stack
 
