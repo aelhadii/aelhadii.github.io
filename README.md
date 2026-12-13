@@ -14,6 +14,18 @@ A minimal white site with four sections:
 
 No site JavaScript, no dark mode, no analytics. Post pages load the giscus widget for comments.
 
+## Comments
+
+Every post page includes giscus, backed by GitHub Discussions in this repository.
+
+- Repository: `aelhadii/aelhadii.github.io`
+- Repository ID: `R_kgDOWQh6AQ`
+- Category: `General`
+- Category ID: `DIC_kwDOWQh6Ac4DNW38`
+- Mapping: `pathname`, strict matching
+
+GitHub Discussions is enabled. The one remaining setup step is installing the giscus GitHub App on this repository. Until it is installed, the widget shows an installation prompt instead of comments. No site rebuild is needed after installing it.
+
 ## Stack
 
 | Layer | Choice |
