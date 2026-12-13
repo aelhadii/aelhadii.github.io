@@ -24,7 +24,14 @@ Every post page includes giscus, backed by GitHub Discussions in this repository
 - Category ID: `DIC_kwDOWQh6Ac4DNW38`
 - Mapping: `pathname`, strict matching
 
-GitHub Discussions is enabled. The one remaining setup step is installing the giscus GitHub App on this repository. Until it is installed, the widget shows an installation prompt instead of comments. No site rebuild is needed after installing it.
+GitHub Discussions is enabled and each post already has a matching discussion. The one remaining setup step is installing the giscus GitHub App on this repository:
+
+1. Open https://github.com/apps/giscus/installations/new
+2. Sign in as `aelhadii`
+3. Choose **Only select repositories** and select `aelhadii/aelhadii.github.io`
+4. Click **Install**
+
+Until that is done, the widget shows an installation prompt instead of comments. No site rebuild is needed after installing it.
 
 ## Stack
 
